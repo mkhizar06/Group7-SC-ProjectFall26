@@ -1,9 +1,17 @@
+package LoginScreen;
+
+import ApplyForScholarshipScreen.ApplyForScholarship;
+import ViewScholarshipAds.ViewScholarshipAds;
+import controller.ScholarshipSystemController;
+import model.Scholarship;
+import model.User;
 import javax.swing.*; // Used to create GUI components like buttons and labels
 import java.awt.*;   // Used for layouts, fonts, and dimensions
+import java.util.function.Consumer;
 import Theme.Theme;
 
 // MainFrame is the main window of our application (now starts with the Login screen)
-public class MainFrame extends JFrame {
+public class MainFrame extends JFrame implements ScholarshipSystemController.View {
 
     private static final String LOGIN_CARD = "login";
     private static final String WELCOME_CARD = "welcome";
@@ -21,7 +29,7 @@ public class MainFrame extends JFrame {
 
     private ApplyForScholarship applicationPanel;
     private ViewScholarshipAds advertisementsPanel;
-    private Login.User activeUser;
+    private final ScholarshipSystemController controller;
 
     // Constructor: runs automatically when a MainFrame object is created
     public MainFrame() {
@@ -33,9 +41,10 @@ public class MainFrame extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE); // Closes the program when the window closes
         setLocationRelativeTo(null); // Places the window in the center of the screen
         setLayout(new BorderLayout()); // Divides the window into five regions
+        controller = new ScholarshipSystemController(this);
 
         // ---------- Login screen ----------
-        Login loginPanel = new Login(user -> onLoginSuccess(user));
+        Login loginPanel = new Login(controller::onLoginSuccess);
 
         // ---------- Welcome screen ----------
         // Top panel for displaying the welcome message
@@ -71,25 +80,19 @@ public class MainFrame extends JFrame {
         add(screenPanel, BorderLayout.CENTER);
 
         // ---------- Button actions ----------
-        viewScholarshipsButton.addActionListener(e -> showScholarships());
-        applyButton.addActionListener(e -> showApplication(null));
-        logoutButton.addActionListener(e -> logout());
+        viewScholarshipsButton.addActionListener(e -> controller.browseScholarships());
+        applyButton.addActionListener(e -> controller.startApplication(null));
+        logoutButton.addActionListener(e -> controller.logout());
 
         screenLayout.show(screenPanel, LOGIN_CARD); // app opens on the Login screen
         setVisible(true); // Makes the window visible on the screen
     }
 
-    // Called by the Login screen when the credentials are correct
-    private void onLoginSuccess(Login.User user) {
-        activeUser = user;
+    @Override
+    public void showDashboard(User user) {
+        clearTransientScreens();
         titleLabel.setText("Welcome, " + user.name);
         roleLabel.setText("Logged in as " + user.role + " (" + user.email + ")");
-
-        // Remove the previous application form (if any) so one user's data never leaks to the next
-        if (applicationPanel != null) {
-            screenPanel.remove(applicationPanel);
-            applicationPanel = null;
-        }
 
         if (user.role.equals("Student")) {
             viewScholarshipsButton.setVisible(true);
@@ -103,14 +106,10 @@ public class MainFrame extends JFrame {
         screenLayout.show(screenPanel, WELCOME_CARD);
     }
 
-    private void showScholarships() {
-        if (activeUser == null || !activeUser.role.equals("Student")) return;
-
+    @Override
+    public void showScholarshipBrowser(Runnable onBack, Consumer<Scholarship> onApply) {
         if (advertisementsPanel == null) {
-            advertisementsPanel = new ViewScholarshipAds(
-                () -> screenLayout.show(screenPanel, WELCOME_CARD),
-                this::showApplication
-            );
+            advertisementsPanel = new ViewScholarshipAds(onBack, onApply);
             screenPanel.add(advertisementsPanel, ADS_CARD);
         } else {
             advertisementsPanel.refresh();
@@ -119,21 +118,17 @@ public class MainFrame extends JFrame {
         screenLayout.show(screenPanel, ADS_CARD);
     }
 
-    private void showApplication(ViewScholarshipAds.Scholarship scholarship) {
-        if (activeUser == null || !activeUser.role.equals("Student")) return;
-
+    @Override
+    public void showApplication(User user, Scholarship scholarship, Runnable onBack) {
         if (applicationPanel != null) screenPanel.remove(applicationPanel);
-        Runnable onBack = scholarship == null
-            ? () -> screenLayout.show(screenPanel, WELCOME_CARD)
-            : () -> screenLayout.show(screenPanel, ADS_CARD);
 
         if (scholarship == null) {
             applicationPanel = new ApplyForScholarship(
-                activeUser.name, activeUser.registrationNumber, onBack);
+                user.name, user.registrationNumber, onBack);
         } else {
             applicationPanel = new ApplyForScholarship(
-                activeUser.name,
-                activeUser.registrationNumber,
+                user.name,
+                user.registrationNumber,
                 scholarship.category,
                 scholarship.title,
                 onBack
@@ -146,12 +141,16 @@ public class MainFrame extends JFrame {
         screenLayout.show(screenPanel, APPLICATION_CARD);
     }
 
-    private void logout() {
-        activeUser = null;
+    @Override
+    public void clearTransientScreens() {
         if (applicationPanel != null) {
             screenPanel.remove(applicationPanel);
             applicationPanel = null;
         }
+    }
+
+    @Override
+    public void showLogin() {
         titleLabel.setText("");
         roleLabel.setText(" ");
         viewScholarshipsButton.setVisible(false);

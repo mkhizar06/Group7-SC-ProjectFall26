@@ -1,3 +1,5 @@
+package Classes;
+
 //  Scholarship Management System (G7)
 
 //  ----------------------------------

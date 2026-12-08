@@ -1,4 +1,6 @@
 
+package ApplyForScholarshipScreen;
+
 import javax.swing.*;           // Provides GUI components like buttons, labels, and text fields
 import javax.swing.border.Border;
 import javax.swing.border.CompoundBorder;
@@ -7,17 +9,13 @@ import javax.swing.border.LineBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.text.JTextComponent;
-import javax.naming.NamingException;
-import javax.naming.directory.Attribute;
-import javax.naming.directory.Attributes;
-import javax.naming.directory.DirContext;
-import javax.naming.directory.InitialDirContext;
 import Source.ScreenLauncher;
+import controller.ApplicationController;
+import model.ScholarshipApplication;
 import java.awt.*;              // Provides layouts, spacing, and positioning tools
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Hashtable;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -28,6 +26,7 @@ import Theme.Theme;               // Provides colors, fonts, and styling methods
 public class ApplyForScholarship extends JPanel {
 
     private static final Color VALIDATION_ERROR = new Color(180, 30, 30);
+    private final ApplicationController controller;
 
     private static class FieldValidation {
         private final JTextComponent field;
@@ -88,10 +87,12 @@ public class ApplyForScholarship extends JPanel {
         private String validEmail;
         private long requestId;
         private SwingWorker<Boolean, Void> lookupWorker;
+        private final ApplicationController controller;
 
-        EmailValidation(JTextField field, JLabel errorLabel) {
+        EmailValidation(JTextField field, JLabel errorLabel, ApplicationController controller) {
             this.field = field;
             this.errorLabel = errorLabel;
+            this.controller = controller;
             this.normalBorder = field.getBorder();
             this.debounceTimer = new Timer(500, event -> startLookup());
             this.debounceTimer.setRepeats(false);
@@ -116,7 +117,7 @@ public class ApplyForScholarship extends JPanel {
 
         private void validateAsEdited() {
             String email = field.getText().trim();
-            if (!isValidEmailSyntax(email)) {
+            if (!ApplicationController.isValidEmailSyntax(email)) {
                 cancelLookup();
                 showError(email.isEmpty() ? "Email is required." : "Enter a valid email address.");
                 return;
@@ -146,7 +147,7 @@ public class ApplyForScholarship extends JPanel {
 
         private boolean validateForSubmit() {
             String email = field.getText().trim();
-            if (!isValidEmailSyntax(email)) {
+            if (!ApplicationController.isValidEmailSyntax(email)) {
                 showError(email.isEmpty() ? "Email is required." : "Enter a valid email address.");
                 return false;
             }
@@ -176,7 +177,7 @@ public class ApplyForScholarship extends JPanel {
             lookupWorker = new SwingWorker<Boolean, Void>() {
                 @Override
                 protected Boolean doInBackground() {
-                    return domainExists(domain);
+                    return controller.emailDomainExists(domain);
                 }
 
                 @Override
@@ -249,6 +250,7 @@ public class ApplyForScholarship extends JPanel {
                                String scholarshipCategory, String scholarshipTitle, Runnable onBack) {
         // Install defaults before creating the application form controls.
         Theme.install();
+        controller = new ApplicationController();
         setLayout(new BorderLayout());
         setBackground(Theme.BACKGROUND);
 
@@ -423,7 +425,7 @@ public class ApplyForScholarship extends JPanel {
         Theme.styleInput(emailField);
         gbc.gridx = 1;
         formPanel.add(emailField, gbc);
-        EmailValidation emailValidation = addEmailValidation(formPanel, gbc, emailField);
+        EmailValidation emailValidation = addEmailValidation(formPanel, gbc, emailField, controller);
 
         JLabel phoneLabel = new JLabel("Phone Number:");
         gbc.gridx = 0;
@@ -434,7 +436,7 @@ public class ApplyForScholarship extends JPanel {
         gbc.gridx = 1;
         formPanel.add(phoneField, gbc);
         fieldValidations.add(addFieldValidation(formPanel, gbc, phoneField,
-            "Use 03XXXXXXXXX or +92/0092 3XXXXXXXXX format.", ApplyForScholarship::isValidPhone));
+            "Use 03XXXXXXXXX or +92/0092 3XXXXXXXXX format.", ApplicationController::isValidPhone));
 
         JLabel cgpaLabel = new JLabel("Current CGPA:");
         gbc.gridx = 0;
@@ -445,7 +447,7 @@ public class ApplyForScholarship extends JPanel {
         gbc.gridx = 1;
         formPanel.add(cgpaField, gbc);
         fieldValidations.add(addFieldValidation(formPanel, gbc, cgpaField,
-            "Enter a number from 0 to 4.", ApplyForScholarship::isValidCgpa));
+            "Enter a number from 0 to 4.", ApplicationController::isValidCgpa));
 
         gbc.gridx = 0;
         gbc.gridy = 8;
@@ -594,11 +596,21 @@ public class ApplyForScholarship extends JPanel {
                 return;
             }
 
-            // Shows a confirmation message with a tracking ID
-            String trackingId = "SCH-" + (1000 + (int) (Math.random() * 9000));
+            List<String> documentNames = new ArrayList<>();
+            for (int index = 0; index < docsModel.size(); index++) {
+                documentNames.add(docsModel.get(index));
+            }
+            ScholarshipApplication application = new ScholarshipApplication(
+                    nameField.getText().trim(), regField.getText().trim(), emailField.getText().trim(),
+                    phoneField.getText().trim(), cgpaField.getText().trim(),
+                    needButton.isSelected() ? "Need" : "Merit",
+                    (String) scholarshipBox.getSelectedItem(),
+                    needButton.isSelected() ? (String) incomeRangeBox.getSelectedItem() : "",
+                    statementArea.getText().trim(), documentNames);
+            String trackingId = controller.submit(application);
             JOptionPane.showMessageDialog(
                 this,
-                "Application submitted for " + nameField.getText()
+                "Application submitted for " + application.applicantName
                 + "\nTracking ID: " + trackingId
             );
         });
@@ -622,63 +634,11 @@ public class ApplyForScholarship extends JPanel {
     }
 
     private static EmailValidation addEmailValidation(JPanel formPanel, GridBagConstraints gbc,
-                                                       JTextField field) {
+                                                       JTextField field, ApplicationController controller) {
         JLabel errorLabel = createErrorLabel();
         gbc.gridx = 2;
         formPanel.add(errorLabel, gbc);
-        return new EmailValidation(field, errorLabel);
-    }
-
-    private static boolean isValidEmailSyntax(String value) {
-        return value.matches("^[A-Za-z0-9+_.-]+@(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$");
-    }
-
-    // Resolve mail and address records off the event thread so typing stays responsive.
-    private static boolean domainExists(String domain) {
-        Hashtable<String, String> environment = new Hashtable<>();
-        environment.put("java.naming.factory.initial", "com.sun.jndi.dns.DnsContextFactory");
-        environment.put("com.sun.jndi.dns.timeout.initial", "1500");
-        environment.put("com.sun.jndi.dns.timeout.retries", "1");
-
-        DirContext context = null;
-        try {
-            context = new InitialDirContext(environment);
-            for (String recordType : new String[]{"MX", "A", "AAAA"}) {
-                try {
-                    Attributes records = context.getAttributes(domain, new String[]{recordType});
-                    Attribute record = records.get(recordType);
-                    if (record != null && record.size() > 0) return true;
-                } catch (NamingException ignored) {
-                    // A domain may have one record type without the others.
-                }
-            }
-        } catch (NamingException exception) {
-            return false;
-        } finally {
-            if (context != null) {
-                try {
-                    context.close();
-                } catch (NamingException ignored) {
-                    // Closing a DNS context does not affect the validation result.
-                }
-            }
-        }
-        return false;
-    }
-
-    private static boolean isValidPhone(String value) {
-        // Accept Pakistani mobile numbers in national or international form.
-        String normalized = value.replaceAll("[\\s()-]", "");
-        return normalized.matches("(?:03[0-9]{9}|\\+923[0-9]{9}|00923[0-9]{9})");
-    }
-
-    private static boolean isValidCgpa(String value) {
-        try {
-            double cgpa = Double.parseDouble(value);
-            return Double.isFinite(cgpa) && cgpa >= 0 && cgpa <= 4.0;
-        } catch (NumberFormatException ex) {
-            return false;
-        }
+        return new EmailValidation(field, errorLabel, controller);
     }
 
         public static void main(String[] args)

@@ -1,3 +1,6 @@
+package ViewScholarshipAds;
+
+import ApplyForScholarshipScreen.ApplyForScholarship;
 import Source.ScreenLauncher;
 
 import java.awt.CardLayout;
@@ -23,7 +26,7 @@ public class MainFrame {
         ApplyForScholarship[] applicationCard = new ApplyForScholarship[1];
         ViewScholarshipAds adsPanel = new ViewScholarshipAds(
             () -> layout.show(cards, "ads"),
-            scholarship -> {
+                    scholarship -> {
                 if (applicationCard[0] != null) cards.remove(applicationCard[0]);
                 ApplyForScholarship applyPanel = new ApplyForScholarship(
                     null,
