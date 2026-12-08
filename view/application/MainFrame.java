@@ -1,4 +1,4 @@
-package ApplyForScholarshipScreen;
+package view.application;
 
 import javax.swing.*; // Used to create GUI components like buttons and labels
 import java.awt.*;   // Used for layouts, fonts, and dimensions

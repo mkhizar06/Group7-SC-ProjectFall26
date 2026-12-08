@@ -1,5 +1,5 @@
 
-package ApplyForScholarshipScreen;
+package view.application;
 
 import javax.swing.*;           // Provides GUI components like buttons, labels, and text fields
 import javax.swing.border.Border;

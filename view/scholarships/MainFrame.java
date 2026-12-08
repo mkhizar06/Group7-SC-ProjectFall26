@@ -1,6 +1,6 @@
-package ViewScholarshipAds;
+package view.scholarships;
 
-import ApplyForScholarshipScreen.ApplyForScholarship;
+import view.application.ApplyForScholarship;
 import Source.ScreenLauncher;
 
 import java.awt.CardLayout;

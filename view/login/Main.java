@@ -1,4 +1,4 @@
-package LoginScreen;
+package view.login;
 
 import javax.swing.SwingUtilities;
 

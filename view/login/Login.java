@@ -1,5 +1,5 @@
 
-package LoginScreen;
+package view.login;
 
 import javax.swing.*; // Provides GUI components like buttons, labels, and text fields
 import java.awt.*;   // Provides layouts, spacing, and positioning tools

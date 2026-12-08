@@ -1,7 +1,7 @@
-package LoginScreen;
+package view.login;
 
-import ApplyForScholarshipScreen.ApplyForScholarship;
-import ViewScholarshipAds.ViewScholarshipAds;
+import view.application.ApplyForScholarship;
+import view.scholarships.ViewScholarshipAds;
 import controller.ScholarshipSystemController;
 import model.Scholarship;
 import model.User;

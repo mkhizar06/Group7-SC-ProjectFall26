@@ -1,4 +1,4 @@
-package ViewScholarshipAds;
+package view.scholarships;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
