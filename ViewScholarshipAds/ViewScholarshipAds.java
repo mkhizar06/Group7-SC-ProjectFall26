@@ -1,11 +1,14 @@
+package ViewScholarshipAds;
+
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
-import java.sql.*;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import controller.ScholarshipController;
+import model.Scholarship;
+import repository.ScholarshipRepository;
 import Theme.Theme;
 
 /**
@@ -14,26 +17,6 @@ import Theme.Theme;
  * read full details, and proceed to apply.
  */
 public class ViewScholarshipAds extends JPanel {
-
-    // ---------- DB settings (change to your environment) ----------
-    private static final String DB_URL  = "jdbc:mysql://localhost:3306/scholarship_db";
-    private static final String DB_USER = "root";
-    private static final String DB_PASS = "";
-
-    // ---------- Model ----------
-    public static class Scholarship {
-        public final int id;
-        public final String title, category, program, description, eligibility;
-        public final double amount;
-        public final LocalDate deadline;
-
-        public Scholarship(int id, String title, String category, String program, String description,
-                           String eligibility, double amount, LocalDate deadline) {
-            this.id = id; this.title = title; this.category = category; this.program = program;
-            this.description = description; this.eligibility = eligibility;
-            this.amount = amount; this.deadline = deadline;
-        }
-    }
 
     // ---------- UI ----------
     private final Runnable onBack;               // null = hide Back button
@@ -50,14 +33,20 @@ public class ViewScholarshipAds extends JPanel {
     private final JButton btnApply = new JButton("Apply");
     private final JLabel lblStatus = new JLabel(" ");
 
-    private List<Scholarship> all = new ArrayList<>();
-    private List<Scholarship> shown = new ArrayList<>();
+    private final ScholarshipController controller;
+    private List<Scholarship> shown = List.of();
 
     public ViewScholarshipAds(Runnable onBack, Consumer<Scholarship> onApply) {
+        this(onBack, onApply, new ScholarshipController(new ScholarshipRepository()));
+    }
+
+    public ViewScholarshipAds(Runnable onBack, Consumer<Scholarship> onApply,
+                             ScholarshipController controller) {
         // Install defaults before building the advertisement controls.
         Theme.install();
         this.onBack = onBack;
         this.onApply = onApply;
+        this.controller = controller;
         setLayout(new BorderLayout(10, 10));
         setBackground(Theme.BACKGROUND);
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
@@ -145,50 +134,23 @@ public class ViewScholarshipAds extends JPanel {
 
     // ---------- Data ----------
     private void loadScholarships() {
-        all.clear();
-        String sql = "SELECT scholarship_id, title, category, program, description, eligibility, "
-                   + "amount, deadline FROM scholarship WHERE status = 'ACTIVE' "
-                   + "AND deadline >= CURDATE() ORDER BY deadline";
-        try (Connection c = DriverManager.getConnection(DB_URL, DB_USER, DB_PASS);
-             Statement st = c.createStatement();
-             ResultSet rs = st.executeQuery(sql)) {
-            while (rs.next()) {
-                all.add(new Scholarship(rs.getInt(1), rs.getString(2), rs.getString(3),
-                        rs.getString(4), rs.getString(5), rs.getString(6),
-                        rs.getDouble(7), rs.getDate(8).toLocalDate()));
-            }
-            lblStatus.setText("Loaded " + all.size() + " active scholarship(s).");
-        } catch (SQLException ex) {
-            // Fallback sample data so the screen can be demoed without a database
-            all.add(new Scholarship(1, "Need-Based BS Aid", "Need", "BS",
-                    "Financial support for BS students facing financial hardship.",
-                    "Enrolled in BS; family income below threshold; income documents required.",
-                    50000, LocalDate.now().plusDays(30)));
-            all.add(new Scholarship(2, "Merit Excellence Award", "Merit", "MS/MPhil",
-                    "Awarded to top performing MS/MPhil students.",
-                    "CGPA 3.5 or above; no active scholarship.",
-                    80000, LocalDate.now().plusDays(45)));
-            lblStatus.setText("Database unavailable - showing sample data. (" + ex.getMessage() + ")");
-        }
-        applyFilters();
+        shown = controller.refresh();
+        lblStatus.setText(controller.getStatusMessage());
+        renderScholarships();
     }
 
     private void applyFilters() {
         String cat = (String) cbCategory.getSelectedItem();
         String prog = (String) cbProgram.getSelectedItem();
-        String q = txtSearch.getText().trim().toLowerCase();
+        shown = controller.setFilters(cat, prog, txtSearch.getText());
+        renderScholarships();
+    }
 
-        shown = new ArrayList<>();
+    private void renderScholarships() {
         model.setRowCount(0);
-        for (Scholarship s : all) {
-            boolean ok = ("All".equals(cat) || s.category.equalsIgnoreCase(cat))
-                      && ("All".equals(prog) || s.program.equalsIgnoreCase(prog))
-                      && (q.isEmpty() || s.title.toLowerCase().contains(q));
-            if (ok) {
-                shown.add(s);
-                model.addRow(new Object[]{s.title, s.category, s.program,
-                        String.format("%,.0f", s.amount), s.deadline});
-            }
+        for (Scholarship scholarship : shown) {
+            model.addRow(new Object[]{scholarship.title, scholarship.category, scholarship.program,
+                    String.format("%,.0f", scholarship.amount), scholarship.deadline});
         }
         txtDetails.setText(shown.isEmpty() ? "No scholarships match your filters." : "Select a scholarship to view details.");
         btnApply.setEnabled(false);

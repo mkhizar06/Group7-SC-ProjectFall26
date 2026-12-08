@@ -1,3 +1,5 @@
+package ViewScholarshipAds;
+
 import Source.ScreenLauncher;
 
 /**

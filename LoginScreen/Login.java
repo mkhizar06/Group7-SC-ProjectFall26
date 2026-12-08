@@ -1,10 +1,12 @@
 
+package LoginScreen;
+
 import javax.swing.*; // Provides GUI components like buttons, labels, and text fields
 import java.awt.*;   // Provides layouts, spacing, and positioning tools
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
 import java.util.function.Consumer;
+import controller.LoginController;
+import model.User;
+import repository.UserRepository;
 import Source.ScreenLauncher;  // Utility class to open screens in their own window
 import Theme.Theme; // Provides colors, fonts, and styling methods for consistent look and feel
 
@@ -14,41 +16,16 @@ import Theme.Theme; // Provides colors, fonts, and styling methods for consisten
 // (same layout style as ApplyForScholarship: BorderLayout + GridBagLayout form)
 public class Login extends JPanel {
 
-    // Simple holder for a logged-in user. MainFrame receives this after a successful login.
-    public static class User {
-        public final String email;
-        public final String role;               // "Student" or "Admin"
-        public final String name;
-        public final String registrationNumber; // null for admins
-
-        public User(String email, String role, String name, String registrationNumber)
-        {
-            this.email = email;
-            this.role = role;
-            this.name = name;
-            this.registrationNumber = registrationNumber;
-        }
-    }
-
-    // ---------- TEMPORARY demo data ----------
-    private static final Map<String, String[]> DEMO_USERS = new HashMap<String, String[]>();
-    static {
-        // email -> { password, role, name, registrationNumber }
-        DEMO_USERS.put("student@qau.edu.pk",
-                new String[] { "student123", "Student", "Demo Student", "04072413008" });
-        DEMO_USERS.put("admin@qau.edu.pk",
-                new String[] { "admin123", "Admin", "Scholarship Admin", null });
-    }
-
-    private static final int MAX_ATTEMPTS = 3;
-    private int failedAttempts = 0;
-
     public Login() {
         this(user -> {});
     }
 
     // onSuccess is called with the User object when the credentials are correct
     public Login(Consumer<User> onSuccess) {
+        this(onSuccess, new LoginController(new UserRepository()));
+    }
+
+    public Login(Consumer<User> onSuccess, LoginController controller) {
         // Install defaults before creating the login controls.
         Theme.install();
         setLayout(new BorderLayout());
@@ -151,48 +128,23 @@ public class Login extends JPanel {
 
         // Runs when Login is clicked
         Runnable doLogin = () -> {
-            String email = emailField.getText().trim().toLowerCase(Locale.ROOT);
+            String email = emailField.getText();
             char[] passChars = passwordField.getPassword();
             String password = new String(passChars);
             java.util.Arrays.fill(passChars, '0'); // wipe the password from memory
-
-            // Required fields
-            if (email.isEmpty() || password.isEmpty()) {
-                messageLabel.setText("Please enter your email and password");
-                return;
-            }
-            // Basic email format check
-            // (to force university emails only, also check email.endsWith("@qau.edu.pk"))
-            if (!email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$")) {
-                messageLabel.setText("Please enter a valid email address");
-                return;
-            }
-            // Too many wrong attempts
-            if (failedAttempts >= MAX_ATTEMPTS) {
-                messageLabel.setText("Too many failed attempts. Restart the application.");
-                loginButton.setEnabled(false);
-                return;
-            }
-
             String selectedRole = studentButton.isSelected() ? "Student" : "Admin";
-            String[] record = DEMO_USERS.get(email);
-
-            // Same message for wrong email OR wrong password (does not reveal which one)
-            if (record == null || !record[0].equals(password) || !record[1].equals(selectedRole)) {
-                failedAttempts++;
-                int left = MAX_ATTEMPTS - failedAttempts;
-                messageLabel.setText("Invalid credentials. Attempts left: " + left);
+            LoginController.LoginResult result = controller.login(email, password, selectedRole);
+            messageLabel.setText(result.message);
+            if (!result.succeeded()) {
                 passwordField.setText("");
-                if (left == 0) loginButton.setEnabled(false);
+                loginButton.setEnabled(!result.locked);
                 return;
             }
 
-            // Success
-            failedAttempts = 0;
             messageLabel.setText(" ");
             emailField.setText("");
             passwordField.setText("");
-            onSuccess.accept(new User(email, record[1], record[2], record[3]));
+            onSuccess.accept(result.user);
         };
 
         loginButton.addActionListener(e -> doLogin.run());
