@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Public Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Cool green-tinted neutral surfaces (60/30/10) */
+  --color-canvas: #f5f7f6;
+  --color-surface: #ffffff;
+  --color-subtle: #edf2ee;
+  --color-select: #d7ebdc;
+  --color-line: #dce2de;
+  --color-line-soft: #e6ebe8;
+
+  /* Brand forest green (10% accent budget) */
+  --color-forest: #14452f;
+  --color-forest-hover: #0f3524;
+  --color-forest-deep: #0e3121;
+  --color-forest-soft: #eef5f0;
+  --color-sage: #1e6042;
+  --color-sage-line: #c4dacb;
+
+  /* Ink ramp */
+  --color-ink: #101a14;
+  --color-ink-secondary: #39483f;
+  --color-ink-muted: #58695e;
+  --color-ink-faint: #6f8075;
+
+  /* Semantic tones (always paired with explicit text labels) */
+  --color-ok: #166534;
+  --color-ok-bg: #eef7f1;
+  --color-ok-line: #c5e2cf;
+  --color-warn: #9a5b04;
+  --color-warn-bg: #fcf6ea;
+  --color-warn-line: #ebd8b0;
+  --color-err: #b41e1e;
+  --color-err-bg: #fdf1f1;
+  --color-err-line: #ecc8c8;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background-color: var(--color-canvas);
+    scroll-behavior: smooth;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  label[for] {
+    cursor:pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-forest);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
