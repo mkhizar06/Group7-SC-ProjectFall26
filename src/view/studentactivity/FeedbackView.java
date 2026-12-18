@@ -28,10 +28,10 @@ public class FeedbackView extends JPanel {
         setBackground(Theme.BACKGROUND);
         setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
-        JLabel heading = new JLabel("Application Feedback");
+        JLabel heading = new JLabel("My Applications");
         Theme.stylePageTitle(heading);
         JLabel description = new JLabel(
-            "Track submitted applications and review committee decisions and notes.");
+            "Track saved drafts, submissions, and review committee feedback.");
         Theme.styleMutedLabel(description);
         JPanel pageHeading = new JPanel();
         pageHeading.setLayout(new javax.swing.BoxLayout(pageHeading, javax.swing.BoxLayout.Y_AXIS));
@@ -42,7 +42,7 @@ public class FeedbackView extends JPanel {
         add(pageHeading, BorderLayout.NORTH);
 
         DefaultTableModel tableModel = new DefaultTableModel(
-                new String[]{"Submitted", "Scholarship", "Tracking ID", "Status", "Feedback"}, 0) {
+            new String[]{"Date", "Scholarship", "Tracking ID", "Status", "Feedback"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -50,20 +50,25 @@ public class FeedbackView extends JPanel {
         };
         for (ApplicationFeedbackModel application : applications) {
             String feedback = application.feedback.trim().isEmpty()
-                    ? "No feedback has been provided yet." : application.feedback;
-            tableModel.addRow(new Object[]{application.submittedAt.toLocalDate(),
-                    application.scholarshipTitle, application.trackingId, application.status, feedback});
+                ? ("Draft".equals(application.status) ? "Not submitted yet."
+                    : "No feedback has been provided yet.")
+                : application.feedback;
+                tableModel.addRow(new Object[]{application.submittedAt == null
+                    ? "-" : application.submittedAt.toLocalDate(),
+                application.scholarshipTitle,
+                application.trackingId.isEmpty() ? "-" : application.trackingId,
+                application.status, feedback});
         }
         JTable table = new JTable(tableModel);
         Theme.styleTable(table);
         if (applications.isEmpty()) {
-            JLabel emptyState = new JLabel("No submitted scholarship applications yet.", SwingConstants.CENTER);
+            JLabel emptyState = new JLabel("No scholarship applications yet.", SwingConstants.CENTER);
             emptyState.setFont(Theme.NORMAL);
             emptyState.setForeground(Theme.SECONDARY);
             add(emptyState, BorderLayout.CENTER);
         } else {
             JComboBox<String> statusFilter = new JComboBox<>(new String[]{
-                    "All", "Submitted", "Under Review", "Shortlisted", "Approved", "Rejected"});
+                    "All", "Draft", "Submitted", "Under Review", "Shortlisted", "Approved", "Rejected"});
             JTextField search = new JTextField(22);
             search.setToolTipText("Search scholarship, tracking ID, status, or feedback");
             Theme.styleInput(statusFilter);
@@ -112,10 +117,13 @@ public class FeedbackView extends JPanel {
                     int row = table.convertRowIndexToModel(table.getSelectedRow());
                     if (row < 0 || row >= applications.size()) return;
                     ApplicationFeedbackModel application = applications.get(row);
-                    String feedback = application.feedback.trim().isEmpty()
-                            ? "No feedback has been provided yet." : application.feedback;
+                        String feedback = application.feedback.trim().isEmpty()
+                            ? ("Draft".equals(application.status) ? "Not submitted yet."
+                                : "No feedback has been provided yet.")
+                            : application.feedback;
                     javax.swing.JOptionPane.showMessageDialog(FeedbackView.this,
-                            "Tracking ID: " + application.trackingId + "\n"
+                                "Tracking ID: " + (application.trackingId.isEmpty()
+                                    ? "Not assigned" : application.trackingId) + "\n"
                                     + "Scholarship: " + application.scholarshipTitle + "\n"
                                     + "Status: " + application.status + "\n\n"
                                     + feedback,

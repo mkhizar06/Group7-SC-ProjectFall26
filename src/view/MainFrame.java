@@ -176,16 +176,14 @@ public class MainFrame extends JFrame implements ScholarshipSystemController.Vie
         if ("Student".equals(user.role)) {
             addNavigationButton(group, "Scholarships", "scholarships",
                     () -> controller.browseScholarships());
-            addNavigationButton(group, "Apply", "apply",
-                    () -> controller.startApplication(null));
-            addNavigationButton(group, "Feedback", "feedback",
+            addNavigationButton(group, "My Applications", "feedback",
                     () -> controller.viewFeedback());
             addNavigationButton(group, "Notifications", "notifications",
                     () -> controller.viewNotifications());
-            } else {
-                addNavigationButton(group, "Applications", "adminApplications",
+        } else {
+            addNavigationButton(group, "Applications", "adminApplications",
                     this::showAdminApplications);
-                addNavigationButton(group, "Scholarships", "adminScholarships",
+            addNavigationButton(group, "Scholarships", "adminScholarships",
                     this::showAdminScholarships);
         }
         navigationPanel.revalidate();
@@ -233,7 +231,7 @@ public class MainFrame extends JFrame implements ScholarshipSystemController.Vie
             StudentDashboardModel data = new StudentDashboardController().load(user);
             dashboardPanel = new StudentOverviewView(user, data,
                     controller::browseScholarships,
-                    () -> controller.startApplication(null),
+                    controller::resumeDraft,
                     controller::viewFeedback,
                     controller::viewNotifications);
             workspaceContent.add(dashboardPanel, DASHBOARD_CARD);
@@ -285,8 +283,8 @@ public class MainFrame extends JFrame implements ScholarshipSystemController.Vie
         workspaceContent.revalidate();
         workspaceContent.repaint();
         workspaceLayout.show(workspaceContent, APPLICATION_CARD);
-        updateBreadcrumb("Apply");
-        setActiveNavigation("apply");
+        updateBreadcrumb("Scholarship Application");
+        setActiveNavigation("scholarships");
         screenLayout.show(screenPanel, WORKSPACE_CARD);
     }
 
@@ -311,7 +309,7 @@ public class MainFrame extends JFrame implements ScholarshipSystemController.Vie
         workspaceContent.revalidate();
         workspaceContent.repaint();
         workspaceLayout.show(workspaceContent, FEEDBACK_CARD);
-        updateBreadcrumb("Feedback");
+        updateBreadcrumb("My Applications");
         setActiveNavigation("feedback");
         screenLayout.show(screenPanel, WORKSPACE_CARD);
     }

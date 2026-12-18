@@ -27,7 +27,7 @@ import java.util.List;
 
 public final class StudentOverviewView extends JPanel {
     public StudentOverviewView(UserModel user, StudentDashboardModel dashboard,
-            Runnable onBrowseScholarships, Runnable onApply, Runnable onFeedback,
+            Runnable onBrowseScholarships, Runnable onResumeDraft, Runnable onFeedback,
             Runnable onNotifications) {
         Theme.install();
         setLayout(new BorderLayout(0, 20));
@@ -58,7 +58,7 @@ public final class StudentOverviewView extends JPanel {
         JPanel content = new JPanel(new BorderLayout(0, 18));
         content.setBackground(Theme.BACKGROUND);
         JPanel metrics = createMetrics(dashboard, onBrowseScholarships,
-                onApply, onFeedback, onNotifications);
+            onResumeDraft, onFeedback, onNotifications);
         content.add(metrics, BorderLayout.NORTH);
         content.add(createActivityColumns(dashboard, onBrowseScholarships,
                 onFeedback, onNotifications), BorderLayout.CENTER);
@@ -66,16 +66,17 @@ public final class StudentOverviewView extends JPanel {
     }
 
     private JPanel createMetrics(StudentDashboardModel dashboard, Runnable onBrowse,
-            Runnable onApply, Runnable onFeedback, Runnable onNotifications) {
+            Runnable onResumeDraft, Runnable onFeedback, Runnable onNotifications) {
         JPanel strip = new JPanel(new GridLayout(1, 4, 1, 1));
         strip.setBackground(Theme.SOFT_BORDER);
         strip.setBorder(BorderFactory.createLineBorder(Theme.BORDER));
         strip.add(createMetric("Open scholarships", dashboard.openScholarships.size(),
                 "Accepting applications", onBrowse));
-        strip.add(createMetric("Submitted applications", dashboard.applications.size(),
-                "Current and past cycles", onFeedback));
+        strip.add(createMetric("My applications", dashboard.applications.size(),
+            "Drafts and submitted", onFeedback));
         strip.add(createMetric("Saved draft", dashboard.draft == null ? 0 : 1,
-                dashboard.draft == null ? "None in progress" : "Ready to continue", onApply));
+                dashboard.draft == null ? "None in progress" : "Ready to continue",
+                dashboard.draft == null ? null : onResumeDraft));
         strip.add(createMetric("Notifications", dashboard.notifications.size(),
                 "Recent updates", onNotifications));
         return strip;
@@ -104,7 +105,11 @@ public final class StudentOverviewView extends JPanel {
         tile.add(metricValue);
         tile.add(Box.createVerticalStrut(3));
         tile.add(metricHint);
-        tile.addActionListener(event -> action.run());
+        if (action == null) {
+            tile.setEnabled(false);
+        } else {
+            tile.addActionListener(event -> action.run());
+        }
         return tile;
     }
 
@@ -193,12 +198,13 @@ public final class StudentOverviewView extends JPanel {
         for (ApplicationFeedbackModel application : applications.subList(0,
                 Math.min(applications.size(), 3))) {
             tableModel.addRow(new Object[]{application.scholarshipTitle,
-                    application.trackingId, application.status});
+                application.trackingId.isEmpty() ? "-" : application.trackingId,
+                application.status});
         }
         JTable table = new JTable(tableModel);
         Theme.styleTable(table);
         return createSection("My applications", "View feedback", onViewAll,
-                applications.isEmpty() ? emptyState("No submitted applications yet.")
+                applications.isEmpty() ? emptyState("No applications yet.")
                         : new JScrollPane(table));
     }
 

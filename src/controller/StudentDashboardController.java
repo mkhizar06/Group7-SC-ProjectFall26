@@ -18,7 +18,6 @@ import java.util.List;
 public class StudentDashboardController {
     private final ScholarshipRepository scholarshipRepository;
     private final ScholarshipApplicationDraftRepository draftRepository;
-    private final ScholarshipApplicationRepository applicationRepository;
     private final StudentActivityController activityController;
 
     public StudentDashboardController() {
@@ -31,7 +30,6 @@ public class StudentDashboardController {
             ScholarshipApplicationRepository applicationRepository) {
         this.scholarshipRepository = scholarshipRepository;
         this.draftRepository = draftRepository;
-        this.applicationRepository = applicationRepository;
         activityController = new StudentActivityController(
                 scholarshipRepository, draftRepository, applicationRepository);
     }
@@ -53,7 +51,7 @@ public class StudentDashboardController {
         }
 
         try {
-            applications = applicationRepository.findByStudent(student.registrationNumber);
+            applications = activityController.getFeedback(student);
         } catch (IllegalStateException exception) {
             notices.add(exception.getMessage());
         }

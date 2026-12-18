@@ -33,6 +33,13 @@ public class LoginView extends JPanel {
 
     public LoginView(Consumer<UserModel> onSuccess, LoginController controller,
             SignupController signupController) {
+        boolean initialAdminSetupAvailable = false;
+        String adminSetupCheckError = null;
+        try {
+            initialAdminSetupAvailable = signupController.isInitialAdminSetupAvailable();
+        } catch (IllegalStateException exception) {
+            adminSetupCheckError = exception.getMessage();
+        }
         Theme.install();
         setLayout(new BorderLayout());
         setBackground(Theme.BACKGROUND);
@@ -61,7 +68,8 @@ public class LoginView extends JPanel {
         ButtonGroup roleGroup = new ButtonGroup();
         roleGroup.add(studentButton);
         roleGroup.add(adminButton);
-        studentButton.setSelected(true);
+        studentButton.setSelected(initialAdminSetupAvailable);
+        adminButton.setSelected(!initialAdminSetupAvailable);
         JPanel roleOptions = new RoleOptionsPanel();
         roleOptions.setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
         roleOptions.add(studentButton);
@@ -111,17 +119,21 @@ public class LoginView extends JPanel {
         JPanel signupLink = centered(showSignupButton);
         signupLink.setBorder(BorderFactory.createEmptyBorder(14, 0, 0, 0));
         loginCard.add(signupLink);
+        JButton firstAdminSetupButton = createLinkButton("Set up the first administrator");
+        JPanel adminSetupLink = centered(firstAdminSetupButton);
+        adminSetupLink.setVisible(initialAdminSetupAvailable);
+        loginCard.add(adminSetupLink);
 
         JTextField nameField = createTextField("e.g. Zainab Farooq");
         JTextField signupEmailField = createTextField("name@student.qau.edu.pk");
-        JTextField registrationField = createTextField("e.g. 04072413052");
+        JTextField registrationField = createTextField("Registration or staff ID");
         JPasswordField signupPasswordField = createPasswordField("Min. 8 characters");
         JPasswordField confirmationField = createPasswordField("Repeat password");
         signupPasswordField.setPreferredSize(new Dimension(160, 40));
         confirmationField.setPreferredSize(new Dimension(160, 40));
         addStackedField(signupCard, "Full name", nameField);
         addStackedField(signupCard, "University email", signupEmailField);
-        addStackedField(signupCard, "Registration number", registrationField);
+        addStackedField(signupCard, "Registration number / staff ID", registrationField);
 
         JPanel passwordPair = new JPanel(new GridLayout(1, 2, 12, 0));
         passwordPair.setBackground(Theme.WHITE);
@@ -157,6 +169,7 @@ public class LoginView extends JPanel {
         backLink.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
         signupCard.add(backLink);
 
+        boolean[] adminSetupMode = {false};
         CardLayout cardLayout = new CardLayout();
         JPanel cards = new JPanel(cardLayout);
         cards.setBackground(Theme.BACKGROUND);
@@ -203,18 +216,38 @@ public class LoginView extends JPanel {
         add(screen, BorderLayout.CENTER);
 
         Runnable showLoginMode = () -> {
+            adminSetupMode[0] = false;
             modeLabel.setText("Login");
             cardLayout.show(cards, LOGIN_MODE);
             setMessage(signupMessage, "", false);
         };
         Runnable showSignupMode = () -> {
+            adminSetupMode[0] = false;
             modeLabel.setText("Create account");
+            signupTitle.setText("Create student account");
+            signupDescription.setText("Register with your university email and registration number.");
+            registerButton.setText("Create account");
+            cardLayout.show(cards, SIGNUP_MODE);
+            setMessage(loginMessage, "", false);
+            setMessage(signupMessage, "", false);
+        };
+        Runnable showAdminSetupMode = () -> {
+            adminSetupMode[0] = true;
+            modeLabel.setText("Administrator setup");
+            signupTitle.setText("Set up administrator account");
+            signupDescription.setText("Create the one-time administrator account for this system.");
+            registerButton.setText("Create administrator");
             cardLayout.show(cards, SIGNUP_MODE);
             setMessage(loginMessage, "", false);
             setMessage(signupMessage, "", false);
         };
         showSignupButton.addActionListener(event -> showSignupMode.run());
+        firstAdminSetupButton.addActionListener(event -> showAdminSetupMode.run());
         backToLoginButton.addActionListener(event -> showLoginMode.run());
+
+        if (adminSetupCheckError != null) {
+            setMessage(loginMessage, adminSetupCheckError, false);
+        }
 
         clearButton.addActionListener(event -> {
             emailField.setText("");
@@ -231,18 +264,27 @@ public class LoginView extends JPanel {
             java.util.Arrays.fill(passwordChars, '\0');
             java.util.Arrays.fill(confirmationChars, '\0');
 
-            SignupController.SignupResult result = signupController.signup(
-                    nameField.getText(), signupEmailField.getText(), registrationField.getText(),
-                    password, confirmation);
+                SignupController.SignupResult result = adminSetupMode[0]
+                    ? signupController.setupInitialAdmin(nameField.getText(), signupEmailField.getText(),
+                        registrationField.getText(), password, confirmation)
+                    : signupController.signup(nameField.getText(), signupEmailField.getText(),
+                        registrationField.getText(), password, confirmation);
             setMessage(signupMessage, result.message, result.succeeded);
             if (result.succeeded) {
                 String normalizedEmail = LoginController.normalizeEmail(signupEmailField.getText());
+                boolean createdAdmin = adminSetupMode[0];
                 nameField.setText("");
                 signupEmailField.setText("");
                 registrationField.setText("");
                 signupPasswordField.setText("");
                 confirmationField.setText("");
                 showLoginMode.run();
+                if (createdAdmin) {
+                    adminSetupLink.setVisible(false);
+                    adminButton.setSelected(true);
+                    loginCard.revalidate();
+                    loginCard.repaint();
+                }
                 emailField.setText(normalizedEmail);
                 setMessage(loginMessage, result.message, true);
             }

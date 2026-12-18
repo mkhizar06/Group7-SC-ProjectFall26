@@ -14,7 +14,7 @@ public final class DatabaseConnection {
 
     public static String url() {
         return setting("APP_DB_URL", setting("LOGIN_DB_URL",
-                setting("SCHOLARSHIP_DB_URL", "jdbc:mysql://localhost:3306/Login")));
+                "jdbc:mysql://localhost:3306/Login"));
     }
 
     public static String username() {

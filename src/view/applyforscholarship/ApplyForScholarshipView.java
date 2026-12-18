@@ -717,6 +717,15 @@ public class ApplyForScholarshipView extends JPanel {
 
             if (!valid) {
                 if (firstInvalidField != null) firstInvalidField.requestFocusInWindow();
+                autoSaveTimer.stop();
+                try {
+                    controller.saveDraft(createApplication.get());
+                    hasProgress[0] = true;
+                    draftStatus.setText("Incomplete application saved as draft.");
+                } catch (IllegalStateException exception) {
+                    JOptionPane.showMessageDialog(this, exception.getMessage(),
+                            "Unable to save application draft", JOptionPane.ERROR_MESSAGE);
+                }
                 return;
             }
 

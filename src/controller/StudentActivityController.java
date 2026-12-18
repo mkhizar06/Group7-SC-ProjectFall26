@@ -92,6 +92,14 @@ public class StudentActivityController {
     }
 
     public List<ApplicationFeedbackModel> getFeedback(UserModel student) {
-        return applicationRepository.findByStudent(student.registrationNumber);
+        List<ApplicationFeedbackModel> applications = new ArrayList<>(
+                applicationRepository.findByStudent(student.registrationNumber));
+        ScholarshipApplicationModel draft = draftRepository.load(student.registrationNumber);
+        if (draft != null && applications.stream().noneMatch(application ->
+                application.scholarshipTitle.equals(draft.scholarshipTitle))) {
+            applications.add(0, new ApplicationFeedbackModel("", draft.scholarshipTitle,
+                    draft.category, null, null, "Draft", ""));
+        }
+        return applications;
     }
 }

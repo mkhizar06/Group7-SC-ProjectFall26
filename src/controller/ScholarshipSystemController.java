@@ -45,11 +45,13 @@ public class ScholarshipSystemController {
     }
 
     public void startApplication(ScholarshipModel scholarship) {
+        if (!isStudent() || scholarship == null) return;
+        view.showApplication(activeUser, scholarship, this::browseScholarships);
+    }
+
+    public void resumeDraft() {
         if (!isStudent()) return;
-        Runnable onBack = scholarship == null
-                ? () -> view.showDashboard(activeUser)
-                : this::browseScholarships;
-        view.showApplication(activeUser, scholarship, onBack);
+        view.showApplication(activeUser, null, () -> view.showDashboard(activeUser));
     }
 
     public void viewNotifications() {

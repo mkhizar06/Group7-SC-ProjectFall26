@@ -18,6 +18,8 @@ public final class SignupControllerBlackBoxTest {
         run("duplicate email is rejected", SignupControllerBlackBoxTest::rejectsDuplicateEmail);
         run("password hashes fit the existing database column and verify",
                 SignupControllerBlackBoxTest::hashesPassword);
+        run("initial admin can be created only once",
+            SignupControllerBlackBoxTest::createsInitialAdminOnlyOnce);
         System.out.println("Passed " + passed + " signup black-box tests.");
     }
 
@@ -96,6 +98,24 @@ public final class SignupControllerBlackBoxTest {
         assertTrue(PasswordHasher.matches("legacy-password", "legacy-password"));
     }
 
+    private static void createsInitialAdminOnlyOnce() {
+        FakeUserRepository repository = new FakeUserRepository();
+        SignupController controller = new SignupController(repository);
+        assertTrue(controller.isInitialAdminSetupAvailable());
+
+        SignupController.SignupResult created = controller.setupInitialAdmin("Site Admin",
+                "admin@example.edu", "STAFF-001", "strongpass1", "strongpass1");
+        assertTrue(created.succeeded);
+        assertEquals("Administrator account created. Sign in as Admin.", created.message);
+        assertEquals(1, repository.adminCreateCalls);
+        assertFalse(controller.isInitialAdminSetupAvailable());
+
+        SignupController.SignupResult secondAttempt = controller.setupInitialAdmin("Another Admin",
+                "another@example.edu", "STAFF-002", "strongpass1", "strongpass1");
+        assertFalse(secondAttempt.succeeded);
+        assertEquals(1, repository.adminCreateCalls);
+    }
+
     private static SignupController.SignupResult signup(FakeUserRepository repository,
             String name, String email, String registrationNumber, String password,
             String confirmation) {
@@ -134,6 +154,8 @@ public final class SignupControllerBlackBoxTest {
         private String registrationNumber;
         private boolean createResult = true;
         private int createCalls;
+        private int adminCreateCalls;
+        private boolean adminExists;
 
         private FakeUserRepository() {
             super("unused", "unused", "unused");
@@ -148,6 +170,20 @@ public final class SignupControllerBlackBoxTest {
             this.password = password;
             this.registrationNumber = registrationNumber;
             return createResult;
+        }
+
+        @Override
+        public boolean hasAdminAccount() {
+            return adminExists;
+        }
+
+        @Override
+        public boolean createInitialAdmin(String name, String email, String password,
+                String registrationNumber) {
+            if (adminExists) return false;
+            adminCreateCalls++;
+            adminExists = true;
+            return true;
         }
 
         @Override
