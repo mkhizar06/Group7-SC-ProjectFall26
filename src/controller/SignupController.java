@@ -22,31 +22,8 @@ public class SignupController {
         String email = LoginController.normalizeEmail(emailInput);
         String registrationNumber = registrationInput == null ? "" : registrationInput.trim();
 
-        if (name.isEmpty()) return SignupResult.failure("Please enter your full name.");
-        if (name.length() > MAX_NAME_LENGTH || containsControlCharacter(name)) {
-            return SignupResult.failure("Name must be 50 characters or fewer.");
-        }
-        if (email.isEmpty()) return SignupResult.failure("Please enter your email address.");
-        if (email.length() > MAX_EMAIL_LENGTH || !LoginController.isValidEmail(email)) {
-            return SignupResult.failure("Please enter a valid email address (maximum 50 characters).");
-        }
-        if (registrationNumber.isEmpty()) {
-            return SignupResult.failure("Please enter your registration number.");
-        }
-        if (registrationNumber.length() > MAX_REGISTRATION_LENGTH
-                || !registrationNumber.matches(REGISTRATION_PATTERN)) {
-            return SignupResult.failure(
-                    "Registration number may contain letters, numbers, /, or - (maximum 25 characters).");
-        }
-        if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
-            return SignupResult.failure("Password must be at least 8 characters long.");
-        }
-        if (password.length() > MAX_PASSWORD_LENGTH) {
-            return SignupResult.failure("Password must be 128 characters or fewer.");
-        }
-        if (!password.equals(confirmation)) {
-            return SignupResult.failure("Passwords do not match.");
-        }
+        String validationError = validate(name, email, registrationNumber, password, confirmation);
+        if (validationError != null) return SignupResult.failure(validationError);
 
         try {
             if (!userRepository.createStudent(name, email, password, registrationNumber)) {
@@ -56,6 +33,54 @@ public class SignupController {
         } catch (IllegalStateException exception) {
             return SignupResult.failure(exception.getMessage());
         }
+    }
+
+    public boolean isInitialAdminSetupAvailable() {
+        return !userRepository.hasAdminAccount();
+    }
+
+    public SignupResult setupInitialAdmin(String nameInput, String emailInput,
+            String registrationInput, String password, String confirmation) {
+        String name = nameInput == null ? "" : nameInput.trim();
+        String email = LoginController.normalizeEmail(emailInput);
+        String registrationNumber = registrationInput == null ? "" : registrationInput.trim();
+        String validationError = validate(name, email, registrationNumber, password, confirmation);
+        if (validationError != null) return SignupResult.failure(validationError);
+
+        try {
+            if (!userRepository.createInitialAdmin(name, email, password, registrationNumber)) {
+                return SignupResult.failure(
+                        "An administrator already exists or this email/ID is already in use.");
+            }
+            return SignupResult.success("Administrator account created. Sign in as Admin.");
+        } catch (IllegalStateException exception) {
+            return SignupResult.failure(exception.getMessage());
+        }
+    }
+
+    private String validate(String name, String email, String registrationNumber,
+            String password, String confirmation) {
+        if (name.isEmpty()) return "Please enter your full name.";
+        if (name.length() > MAX_NAME_LENGTH || containsControlCharacter(name)) {
+            return "Name must be 50 characters or fewer.";
+        }
+        if (email.isEmpty()) return "Please enter your email address.";
+        if (email.length() > MAX_EMAIL_LENGTH || !LoginController.isValidEmail(email)) {
+            return "Please enter a valid email address (maximum 50 characters).";
+        }
+        if (registrationNumber.isEmpty()) return "Please enter your registration number or staff ID.";
+        if (registrationNumber.length() > MAX_REGISTRATION_LENGTH
+                || !registrationNumber.matches(REGISTRATION_PATTERN)) {
+            return "Registration number may contain letters, numbers, /, or - (maximum 25 characters).";
+        }
+        if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
+            return "Password must be at least 8 characters long.";
+        }
+        if (password.length() > MAX_PASSWORD_LENGTH) {
+            return "Password must be 128 characters or fewer.";
+        }
+        if (!password.equals(confirmation)) return "Passwords do not match.";
+        return null;
     }
 
     private boolean containsControlCharacter(String value) {

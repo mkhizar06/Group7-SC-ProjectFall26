@@ -39,7 +39,7 @@ sequenceDiagram
     participant Repository as ScholarshipAdvertisementRepository
     participant JDBC as JdbcScholarshipAdvertisementRepository
     participant Connection as DatabaseConnection
-    database DB as XAMPP MariaDB
+    database DB as Login on XAMPP MariaDB
 
     Admin->>Home: Select "Advertise Scholarship"
     Home->>HomeController: onAdvertiseScholarship()
@@ -63,7 +63,7 @@ sequenceDiagram
         Connection->>DB: Connect using configured URL and user environment
         DB-->>Connection: JDBC connection
         Connection-->>JDBC: Connection
-        JDBC->>DB: INSERT scholarship_advertisements
+        JDBC->>DB: INSERT scholarship
         alt Save succeeds
             DB-->>JDBC: Generated advertisement ID
             JDBC-->>Repository: Save complete
@@ -97,7 +97,9 @@ Review and merit screens are present, but application repositories, award-result
 
 ### Database connection
 
-`src/database/DatabaseConnection.java` is the single JDBC connection provider. The JDBC repository calls `DatabaseConnection.getConnection()`; this keeps the JDBC URL and credential lookup out of Views, Controllers, and Model objects. It connects to the local XAMPP MariaDB database `scholars_home` on `127.0.0.1:3307`. XAMPP uses port 3307 here to avoid conflicting with a separate MySQL 8 installation on port 3306. The application reads `SCHOLARSHOME_DB_USER` and `SCHOLARSHOME_DB_PASSWORD` from the process environment; keep the password out of source control. `run.bat` refreshes these values from the Windows user environment before launch, so it also works from an already-open terminal. If launching directly from an IDE, restart VS Code after changing the variables. Start MySQL from the XAMPP Control Panel before running the application.
+`src/repository/DatabaseConnection.java` is the canonical JDBC provider. `src/database/DatabaseConnection.java` delegates to it for compatibility, so all repositories use the same URL and credentials. By default, the entire application uses the `Login` database at `jdbc:mysql://localhost:3306/Login`; set `APP_DB_URL`, `APP_DB_USER`, and `APP_DB_PASSWORD` to match the XAMPP MariaDB connection. `run.bat` refreshes these settings from the Windows user environment before launch. The student account, scholarship, application, feedback, and admin advertisement features all share this database. Run `database/schema.sql` against `Login` before launching. The admin advertisement editor does not collect eligibility or award amount, so those rows use an empty eligibility value and amount `0`; the admin scholarship manager can fill those fields.
+
+Older advertisements may still be in `scholars_home.scholarship_advertisements`. They are not deleted or moved automatically. Export that table from the old database, import it into `Login` with the same table name, then run `database/migrate_legacy_scholarship_advertisements.sql` to copy its rows into the shared `scholarship` table. The migration can be rerun without duplicating matching advertisements; keep the exported/source table until the imported records are verified.
 
 The `repository.advertisements.ScholarshipAdvertisementRepository` interface is the storage boundary used by Controllers. `JdbcScholarshipAdvertisementRepository` is the MySQL implementation; `InMemoryScholarshipAdvertisementRepository` is an in-memory implementation for tests or development.
 
@@ -124,7 +126,7 @@ Compile the complete application and start the login workflow with:
 ./run.sh
 ```
 
-The application uses the `Login` database for login, scholarships, applications, feedback, and drafts. Set `APP_DB_URL`, `APP_DB_USER`, and `APP_DB_PASSWORD` for your MySQL connection. The defaults are `jdbc:mysql://localhost:3306/Login`, user `root`, and an empty password. For compatibility, `LOGIN_DB_*` and `SCHOLARSHIP_DB_*` environment variables are used as fallbacks. The scholarship table starts empty and needs scholarship rows before database-backed browsing shows results.
+The application uses the `Login` database for login, scholarships, applications, feedback, drafts, and admin advertisements. Set `APP_DB_URL`, `APP_DB_USER`, and `APP_DB_PASSWORD` for your MySQL connection. The defaults are `jdbc:mysql://localhost:3306/Login`, user `root`, and an empty password. `LOGIN_DB_URL` and legacy `LOGIN_DB_*` / `SCHOLARSHIP_DB_USER` / `SCHOLARSHIP_DB_PASSWORD` variables are accepted as fallbacks; all repositories still use the same selected database URL. The scholarship table starts empty and needs scholarship rows before database-backed browsing shows results.
 
 The additive MySQL schema is in `database/schema.sql`. It creates `scholarship`, `scholarship_application`, `application_document`, `scholarship_application_draft`, and `application_draft_document` in the existing `Login` database without changing the existing `Login` table. Application submissions, feedback, and drafts are stored in MySQL. Uploaded document names are stored, but the selected files themselves are not copied.
 

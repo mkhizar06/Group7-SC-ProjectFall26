@@ -15,14 +15,13 @@ import model.advertise.ScholarshipAdvertisementModel;
 public class JdbcScholarshipAdvertisementRepository
         implements ScholarshipAdvertisementRepository {
     private static final String SELECT_COLUMNS =
-        "advertisement_id, title, category, program, description, opening_date, "
-            + "application_deadline, is_published";
+        "scholarship_id AS advertisement_id, title, category, program, description, opening_date, "
+            + "deadline AS application_deadline, (status = 'ACTIVE') AS is_published";
 
     /** Model persistence read: loads database rows and maps them to advertisement Models. */
     @Override
     public List<ScholarshipAdvertisementModel> findAll() {
-        String sql = "SELECT " + SELECT_COLUMNS + " FROM scholarship_advertisements "
-            + "ORDER BY advertisement_id";
+        String sql = "SELECT " + SELECT_COLUMNS + " FROM scholarship ORDER BY scholarship_id";
         List<ScholarshipAdvertisementModel> advertisements = new ArrayList<>();
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql);
@@ -42,7 +41,7 @@ public class JdbcScholarshipAdvertisementRepository
         if (advertisement == null || advertisement.getDatabaseId() == 0) {
             return false;
         }
-        String sql = "SELECT 1 FROM scholarship_advertisements WHERE advertisement_id = ?";
+        String sql = "SELECT 1 FROM scholarship WHERE scholarship_id = ?";
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, advertisement.getDatabaseId());
@@ -73,7 +72,7 @@ public class JdbcScholarshipAdvertisementRepository
         if (advertisement == null || advertisement.getDatabaseId() == 0) {
             return false;
         }
-        String sql = "DELETE FROM scholarship_advertisements WHERE advertisement_id = ?";
+        String sql = "DELETE FROM scholarship WHERE scholarship_id = ?";
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, advertisement.getDatabaseId());
@@ -85,9 +84,9 @@ public class JdbcScholarshipAdvertisementRepository
 
     /** Model persistence check: confirms one insert and a generated database ID before returning success. */
     private void insert(ScholarshipAdvertisementModel advertisement) {
-        String sql = "INSERT INTO scholarship_advertisements "
-            + "(title, category, program, description, opening_date, application_deadline, is_published) "
-            + "VALUES (?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO scholarship "
+            + "(title, category, program, description, eligibility, amount, opening_date, deadline, status) "
+            + "VALUES (?, ?, ?, ?, '', 0, ?, ?, ?)";
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement =
                  connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -114,9 +113,9 @@ public class JdbcScholarshipAdvertisementRepository
 
     /** Model persistence write: updates all stored fields for an existing advertisement row. */
     private void update(ScholarshipAdvertisementModel advertisement) {
-        String sql = "UPDATE scholarship_advertisements SET title = ?, category = ?, program = ?, "
-            + "description = ?, opening_date = ?, application_deadline = ?, is_published = ? "
-            + "WHERE advertisement_id = ?";
+        String sql = "UPDATE scholarship SET title = ?, category = ?, program = ?, "
+            + "description = ?, opening_date = ?, deadline = ?, status = ? "
+            + "WHERE scholarship_id = ?";
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             bindAdvertisement(statement, advertisement);
@@ -138,7 +137,7 @@ public class JdbcScholarshipAdvertisementRepository
         statement.setString(4, advertisement.getDescription());
         statement.setDate(5, java.sql.Date.valueOf(advertisement.getOpeningDate()));
         statement.setDate(6, java.sql.Date.valueOf(advertisement.getApplicationDeadline()));
-        statement.setBoolean(7, advertisement.isPublished());
+        statement.setString(7, advertisement.isPublished() ? "ACTIVE" : "UNPUBLISHED");
     }
 
     /** JDBC mapper: converts the current result-set row into an advertisement Model. */
