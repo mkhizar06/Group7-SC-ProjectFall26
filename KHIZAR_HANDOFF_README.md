@@ -6,7 +6,7 @@ The code changes are committed locally on
 so Khizar can review or apply them. The separate SQL export shares the database
 schema and scholarship advertisements.
 
-## Code changes in the pull request
+## Code changes in the patch
 
 - Removed scholarship `amount` and `eligibility` fields from the scholarship
   model, admin create/edit screens, and scholarship browse details. Repository
