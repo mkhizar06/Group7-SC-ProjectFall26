@@ -69,8 +69,7 @@ public final class StudentDashboardBlackBoxTest {
 
     private static ScholarshipModel scholarship(int id, String title, LocalDate openingDate,
             LocalDate deadline) {
-        return new ScholarshipModel(id, title, "Need", "BS", "Description", "Eligible students",
-                10000, openingDate, deadline);
+        return new ScholarshipModel(id, title, "Need", "BS", "Description", openingDate, deadline);
     }
 
     private static ScholarshipApplicationModel application(String title) {

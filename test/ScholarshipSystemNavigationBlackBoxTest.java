@@ -40,7 +40,7 @@ public final class ScholarshipSystemNavigationBlackBoxTest {
         ScholarshipSystemController controller = controller(view);
         UserModel student = new UserModel("student@example.edu", "Student", "Student", "REG-1");
         ScholarshipModel scholarship = new ScholarshipModel(1, "Need Support", "Need", "BS",
-                "Details", "Eligible students", 10000, null, null);
+                "Details", null, null);
         controller.onLoginSuccess(student);
         assertEquals(1, view.dashboardShows);
         assertEquals(1, view.clearCalls);

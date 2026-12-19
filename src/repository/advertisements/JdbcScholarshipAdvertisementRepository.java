@@ -85,8 +85,8 @@ public class JdbcScholarshipAdvertisementRepository
     /** Model persistence check: confirms one insert and a generated database ID before returning success. */
     private void insert(ScholarshipAdvertisementModel advertisement) {
         String sql = "INSERT INTO scholarship "
-            + "(title, category, program, description, eligibility, amount, opening_date, deadline, status) "
-            + "VALUES (?, ?, ?, ?, '', 0, ?, ?, ?)";
+            + "(title, category, program, description, opening_date, deadline, status) "
+            + "VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement =
                  connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {

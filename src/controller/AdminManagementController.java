@@ -67,12 +67,8 @@ public class AdminManagementController {
         if (!Set.of("BS", "MS/MPhil", "PhD").contains(scholarship.program)) {
             throw new IllegalArgumentException("Select a valid academic program.");
         }
-        if (scholarship.description == null || scholarship.description.trim().isEmpty()
-                || scholarship.eligibility == null || scholarship.eligibility.trim().isEmpty()) {
-            throw new IllegalArgumentException("Description and eligibility criteria are required.");
-        }
-        if (!Double.isFinite(scholarship.amount) || scholarship.amount < 0) {
-            throw new IllegalArgumentException("Enter a non-negative award amount.");
+        if (scholarship.description == null || scholarship.description.trim().isEmpty()) {
+            throw new IllegalArgumentException("Enter a scholarship description.");
         }
         if (scholarship.openingDate == null || scholarship.deadline == null) {
             throw new IllegalArgumentException("Select both an opening date and a deadline.");
@@ -83,8 +79,7 @@ public class AdminManagementController {
 
         ScholarshipModel normalized = new ScholarshipModel(scholarship.id,
                 scholarship.title.trim(), scholarship.category, scholarship.program,
-                scholarship.description.trim(), scholarship.eligibility.trim(),
-                scholarship.amount, scholarship.openingDate, scholarship.deadline);
+                scholarship.description.trim(), scholarship.openingDate, scholarship.deadline);
         scholarshipRepository.saveForAdmin(normalized);
     }
 

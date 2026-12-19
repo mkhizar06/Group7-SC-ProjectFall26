@@ -12,6 +12,7 @@ public final class PasswordHasher {
     private static final int ITERATIONS = 120_000;
     private static final int SALT_BYTES = 12;
     private static final int HASH_BYTES = 20;
+    private static final int LEGACY_HASH_BYTES = 21;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private PasswordHasher() {
@@ -34,15 +35,22 @@ public final class PasswordHasher {
         try {
             byte[] salt = Base64.getUrlDecoder().decode(parts[1]);
             byte[] expected = Base64.getUrlDecoder().decode(parts[2]);
-            if (salt.length != SALT_BYTES || expected.length != HASH_BYTES) return false;
-            return MessageDigest.isEqual(expected, derive(candidate, salt));
+            if (salt.length != SALT_BYTES
+                    || (expected.length != HASH_BYTES && expected.length != LEGACY_HASH_BYTES)) {
+                return false;
+            }
+            return MessageDigest.isEqual(expected, derive(candidate, salt, expected.length));
         } catch (IllegalArgumentException exception) {
             return false;
         }
     }
 
     private static byte[] derive(String password, byte[] salt) {
-        PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, ITERATIONS, HASH_BYTES * 8);
+        return derive(password, salt, HASH_BYTES);
+    }
+
+    private static byte[] derive(String password, byte[] salt, int hashBytes) {
+        PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, ITERATIONS, hashBytes * 8);
         try {
             return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
                     .generateSecret(spec).getEncoded();

@@ -1,4 +1,21 @@
+CREATE DATABASE IF NOT EXISTS `Login`
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+
 USE `Login`;
+
+CREATE TABLE IF NOT EXISTS `Login` (
+    `ID` BIGINT NOT NULL AUTO_INCREMENT,
+    `Name` VARCHAR(50) NOT NULL,
+    `Email` VARCHAR(50) NOT NULL,
+    `Password` VARCHAR(255) NOT NULL,
+    `Role` VARCHAR(20) NOT NULL,
+    `Registration_No.` VARCHAR(25) NOT NULL,
+    `Created_At` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`ID`),
+    UNIQUE KEY `uq_login_email` (`Email`),
+    UNIQUE KEY `uq_login_registration` (`Registration_No.`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `scholarship` (
     `scholarship_id` INT NOT NULL AUTO_INCREMENT,
@@ -6,8 +23,6 @@ CREATE TABLE IF NOT EXISTS `scholarship` (
     `category` VARCHAR(30) NOT NULL,
     `program` VARCHAR(50) NOT NULL,
     `description` TEXT NOT NULL,
-    `eligibility` TEXT NOT NULL,
-    `amount` DECIMAL(12, 2) NOT NULL DEFAULT 0,
     `opening_date` DATE NULL,
     `deadline` DATE NULL,
     `status` VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',

@@ -24,7 +24,6 @@ interface FormState {
   seats: string;
   departmentScope: string;
   description: string;
-  eligibility: string;
 }
 
 function createEmptyForm(): FormState {
@@ -45,7 +44,6 @@ function createEmptyForm(): FormState {
     seats: '25',
     departmentScope: 'All university faculties',
     description: '',
-    eligibility: '',
   };
 }
 
@@ -89,7 +87,6 @@ export function AdminScholarshipsView({
       seats: String(item.seats),
       departmentScope: item.departmentScope,
       description: item.description,
-      eligibility: item.eligibility,
     });
     setError('');
     setDrawerOpen(true);
@@ -102,8 +99,7 @@ export function AdminScholarshipsView({
       !form.openingDate ||
       !form.deadline ||
       !form.coverage.trim() ||
-      !form.description.trim() ||
-      !form.eligibility.trim()
+      !form.description.trim()
     ) {
       setError('Complete all required scholarship fields.');
       return;
@@ -130,7 +126,6 @@ export function AdminScholarshipsView({
         seats,
         departmentScope: form.departmentScope.trim() || 'All university faculties',
         description: form.description.trim(),
-        eligibility: form.eligibility.trim(),
       },
       isNew
     );
@@ -144,8 +139,7 @@ export function AdminScholarshipsView({
           Manage Scholarships
         </h1>
         <p className="text-sm text-ink-muted mt-1">
-          Publish new scholarship advertisements or adjust application windows and
-          eligibility criteria.
+          Publish new scholarship advertisements or adjust their application windows.
         </p>
       </div>
 
@@ -392,22 +386,6 @@ export function AdminScholarshipsView({
                   rows={3}
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="w-full p-2.5 rounded-lg border border-line bg-surface text-sm text-ink focus:border-forest resize-y"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="sch-elig"
-                  className="block text-sm font-medium text-ink-secondary mb-1"
-                >
-                  Eligibility criteria
-                </label>
-                <textarea
-                  id="sch-elig"
-                  rows={3}
-                  value={form.eligibility}
-                  onChange={(e) => setForm({ ...form, eligibility: e.target.value })}
                   className="w-full p-2.5 rounded-lg border border-line bg-surface text-sm text-ink focus:border-forest resize-y"
                 />
               </div>
