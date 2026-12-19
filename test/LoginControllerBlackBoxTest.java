@@ -22,8 +22,12 @@ public final class LoginControllerBlackBoxTest {
         run("successful login resets failed attempts", LoginControllerBlackBoxTest::successResetsFailedAttempts);
         run("repository errors are shown without counting an attempt",
                 LoginControllerBlackBoxTest::reportsRepositoryFailure);
-        run("XAMPP database rejects an unknown account",
-            LoginControllerBlackBoxTest::databaseRejectsUnknownAccount);
+        if ("1".equals(System.getenv("RUN_DATABASE_INTEGRATION_TESTS"))) {
+            run("XAMPP database rejects an unknown account",
+                    LoginControllerBlackBoxTest::databaseRejectsUnknownAccount);
+        } else {
+            System.out.println("SKIP: XAMPP database integration (set RUN_DATABASE_INTEGRATION_TESTS=1)");
+        }
         System.out.println("Passed " + passed + " login black-box tests.");
     }
 
