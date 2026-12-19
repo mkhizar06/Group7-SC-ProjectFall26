@@ -1,8 +1,10 @@
 # Khizar Handoff: Scholarship App and Database
 
-This handoff records the local changes prepared for review against the `Khizar`
-branch. The project code is proposed through a pull request; the separate SQL
-export is for sharing the database schema and scholarship advertisements.
+This handoff records the local changes prepared against the `Khizar` branch.
+The code changes are committed locally on
+`ehhsen/align-scholarship-db-ui`; a patch is included in the WhatsApp package
+so Khizar can review or apply them. The separate SQL export shares the database
+schema and scholarship advertisements.
 
 ## Code changes in the pull request
 
