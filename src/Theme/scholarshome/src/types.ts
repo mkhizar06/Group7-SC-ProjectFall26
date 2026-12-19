@@ -39,7 +39,6 @@ export interface Scholarship {
   seats: number;
   departmentScope: string;
   description: string;
-  eligibility: string;
 }
 
 export interface SubmittedDocument {

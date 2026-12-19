@@ -69,7 +69,6 @@ public class ScholarshipController {
                 scholarship.category,
                 scholarship.program,
                 scholarship.description,
-                scholarship.eligibility,
                 scholarship.openingDate == null ? "" : scholarship.openingDate.toString(),
                 scholarship.deadline == null ? "" : scholarship.deadline.toString()
         };

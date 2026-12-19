@@ -25,11 +25,12 @@ import java.awt.Font;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import view.shared.CalendarDatePickerView;
 
 public final class AdminScholarshipsView extends JPanel {
     private final AdminManagementController controller;
     private final DefaultTableModel tableModel = new DefaultTableModel(
-            new String[]{"Sr No.", "Title", "Category", "Program", "Opening", "Deadline", "Amount"}, 0) {
+            new String[]{"Sr No.", "Title", "Category", "Program", "Opening", "Deadline"}, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -74,7 +75,7 @@ public final class AdminScholarshipsView extends JPanel {
         JLabel title = new JLabel("Manage Scholarships");
         Theme.stylePageTitle(title);
         JLabel description = new JLabel(
-                "Publish awards or update eligibility, value, and application dates.");
+                "Publish scholarships or update their application dates.");
         Theme.styleMutedLabel(description);
         titleBlock.add(title);
         titleBlock.add(Box.createVerticalStrut(5));
@@ -108,8 +109,7 @@ public final class AdminScholarshipsView extends JPanel {
         for (AdminScholarshipModel item : scholarships) {
             ScholarshipModel scholarship = item.scholarship;
             tableModel.addRow(new Object[]{serialNumber++, scholarship.title, scholarship.category,
-                    scholarship.program, date(scholarship.openingDate), date(scholarship.deadline),
-                    String.format("PKR %,.0f", scholarship.amount)});
+                    scholarship.program, date(scholarship.openingDate), date(scholarship.deadline)});
         }
     }
 
@@ -150,30 +150,18 @@ public final class AdminScholarshipsView extends JPanel {
         addField(form, constraints, "Program", program);
 
         LocalDate today = LocalDate.now();
-        JTextField openingDate = new JTextField(current == null ? today.toString()
-                : date(current.openingDate), 24);
-        JTextField deadline = new JTextField(current == null ? today.plusDays(35).toString()
-                : date(current.deadline), 24);
-        Theme.styleInput(openingDate);
-        Theme.styleInput(deadline);
-        addField(form, constraints, "Opening date (YYYY-MM-DD)", openingDate);
-        addField(form, constraints, "Deadline (YYYY-MM-DD)", deadline);
-
-        JTextField amount = new JTextField(current == null ? "0" : String.valueOf(current.amount), 24);
-        Theme.styleInput(amount);
-        addField(form, constraints, "Award amount (PKR)", amount);
+        CalendarDatePickerView openingDate = new CalendarDatePickerView();
+        openingDate.setDate(current == null ? today : current.openingDate);
+        CalendarDatePickerView deadline = new CalendarDatePickerView();
+        deadline.setDate(current == null ? today.plusDays(35) : current.deadline);
+        addField(form, constraints, "Opening date", openingDate);
+        addField(form, constraints, "Deadline", deadline);
 
         JTextArea description = new JTextArea(current == null ? "" : current.description, 3, 24);
         Theme.styleInput(description);
         description.setLineWrap(true);
         description.setWrapStyleWord(true);
         addField(form, constraints, "Description", new JScrollPane(description));
-
-        JTextArea eligibility = new JTextArea(current == null ? "" : current.eligibility, 3, 24);
-        Theme.styleInput(eligibility);
-        eligibility.setLineWrap(true);
-        eligibility.setWrapStyleWord(true);
-        addField(form, constraints, "Eligibility criteria", new JScrollPane(eligibility));
 
         JLabel error = new JLabel(" ");
         error.setFont(Theme.SMALL);
@@ -188,20 +176,13 @@ public final class AdminScholarshipsView extends JPanel {
         Theme.styleButton(save);
         save.addActionListener(event -> {
             try {
-                double numericAmount = Double.parseDouble(amount.getText().trim());
                 ScholarshipModel value = new ScholarshipModel(current == null ? 0 : current.id,
                         title.getText(), (String) category.getSelectedItem(),
                         (String) program.getSelectedItem(), description.getText(),
-                        eligibility.getText(), numericAmount,
-                        LocalDate.parse(openingDate.getText().trim()),
-                        LocalDate.parse(deadline.getText().trim()));
+                        openingDate.getDate(), deadline.getDate());
                 controller.saveScholarship(value);
                 dialog.dispose();
                 reload();
-            } catch (NumberFormatException exception) {
-                error.setText("Enter a valid award amount.");
-            } catch (java.time.format.DateTimeParseException exception) {
-                error.setText("Enter dates using YYYY-MM-DD.");
             } catch (IllegalArgumentException | IllegalStateException exception) {
                 error.setText(exception.getMessage());
             }

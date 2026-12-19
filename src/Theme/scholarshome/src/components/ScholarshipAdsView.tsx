@@ -123,7 +123,7 @@ export function ScholarshipAdsView({
             Scholarship Advertisements
           </h1>
           <p className="text-sm text-ink-muted mt-1">
-            Filter active awards by category or program, review eligibility criteria,
+            Filter active scholarships by category or program, review their details,
             and proceed to apply.
           </p>
         </div>
@@ -335,14 +335,6 @@ export function ScholarshipAdsView({
                   </p>
                 </div>
 
-                <div>
-                  <h3 className="font-display text-xs font-semibold text-ink mb-1">
-                    Eligibility criteria
-                  </h3>
-                  <p className="text-ink-secondary leading-relaxed">
-                    {selected.eligibility}
-                  </p>
-                </div>
               </div>
 
               <p className="bg-subtle rounded-lg px-3.5 py-2.5 text-xs text-ink-secondary leading-relaxed">

@@ -18,6 +18,8 @@ public final class AdminManagementBlackBoxTest {
         run("invalid application status is rejected", AdminManagementBlackBoxTest::rejectsInvalidStatus);
         run("duplicate approved award is blocked", AdminManagementBlackBoxTest::blocksSecondApprovedAward);
         run("scholarship save validates and normalizes fields", AdminManagementBlackBoxTest::savesScholarship);
+        run("scholarship save requires a valid date window",
+                AdminManagementBlackBoxTest::requiresValidDateWindow);
         run("open status includes opening and deadline dates", AdminManagementBlackBoxTest::checksOpenDateBoundaries);
         System.out.println("Passed " + passed + " admin management black-box tests.");
     }
@@ -75,7 +77,6 @@ public final class AdminManagementBlackBoxTest {
         controller.saveScholarship(scholarship);
         assertEquals(1, scholarships.saved.size());
         assertEquals("Need Support", scholarships.saved.get(0).title);
-        assertEquals("Financial need", scholarships.saved.get(0).eligibility);
 
         ScholarshipModel invalid = scholarship(0, "No category", "Other", "BS");
         try {
@@ -85,6 +86,30 @@ public final class AdminManagementBlackBoxTest {
             assertEquals("Select Need or Merit as the category.", expected.getMessage());
         }
         assertEquals(1, scholarships.saved.size());
+    }
+
+    private static void requiresValidDateWindow() {
+        FakeScholarshipRepository scholarships = new FakeScholarshipRepository();
+        AdminManagementController controller = new AdminManagementController(
+                new FakeApplicationRepository(), scholarships);
+        LocalDate today = LocalDate.now();
+
+        assertScholarshipRejected(controller, scholarship(0, "Missing date", "Need", "BS",
+                null, today.plusDays(2)));
+        assertScholarshipRejected(controller, scholarship(0, "Reversed dates", "Need", "BS",
+                today.plusDays(2), today.plusDays(1)));
+        assertEquals(0, scholarships.saved.size());
+    }
+
+    private static void assertScholarshipRejected(
+            AdminManagementController controller, ScholarshipModel scholarship) {
+        try {
+            controller.saveScholarship(scholarship);
+            throw new AssertionError("expected invalid scholarship dates to be rejected");
+        } catch (IllegalArgumentException expected) {
+            assertTrue(expected.getMessage().contains("date")
+                    || expected.getMessage().contains("Deadline"));
+        }
     }
 
     private static void checksOpenDateBoundaries() {
@@ -110,8 +135,7 @@ public final class AdminManagementBlackBoxTest {
 
     private static ScholarshipModel scholarship(int id, String title, String category,
             String program, LocalDate openingDate, LocalDate deadline) {
-        return new ScholarshipModel(id, title, category, program, "Description", "Financial need",
-                25000, openingDate, deadline);
+        return new ScholarshipModel(id, title, category, program, "Description", openingDate, deadline);
     }
 
     private static void run(String name, Runnable test) {

@@ -18,6 +18,8 @@ public final class SignupControllerBlackBoxTest {
         run("duplicate email is rejected", SignupControllerBlackBoxTest::rejectsDuplicateEmail);
         run("password hashes fit the existing database column and verify",
                 SignupControllerBlackBoxTest::hashesPassword);
+        run("imported 21-byte password hashes verify",
+                SignupControllerBlackBoxTest::verifiesLegacyHash);
         run("initial admin can be created only once",
             SignupControllerBlackBoxTest::createsInitialAdminOnlyOnce);
         System.out.println("Passed " + passed + " signup black-box tests.");
@@ -96,6 +98,12 @@ public final class SignupControllerBlackBoxTest {
         assertTrue(PasswordHasher.matches("strongpass1", hashed));
         assertFalse(PasswordHasher.matches("wrongpass1", hashed));
         assertTrue(PasswordHasher.matches("legacy-password", "legacy-password"));
+    }
+
+    private static void verifiesLegacyHash() {
+        String legacyHash = "v1$AAECAwQFBgcICQoL$934Cj-dtIjwl-T-o8hpbC4E0HTBp";
+        assertTrue(PasswordHasher.matches("legacy21-password", legacyHash));
+        assertFalse(PasswordHasher.matches("wrong-password", legacyHash));
     }
 
     private static void createsInitialAdminOnlyOnce() {

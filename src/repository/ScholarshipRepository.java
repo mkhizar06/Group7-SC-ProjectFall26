@@ -28,8 +28,8 @@ public class ScholarshipRepository {
     }
 
     public List<ScholarshipModel> findActive() throws SQLException {
-        String sql = "SELECT scholarship_id, title, category, program, description, eligibility, "
-                   + "amount, opening_date, deadline FROM scholarship WHERE status = 'ACTIVE' "
+        String sql = "SELECT scholarship_id, title, category, program, description, "
+                   + "opening_date, deadline FROM scholarship WHERE status = 'ACTIVE' "
                    + "AND deadline >= CURDATE() ORDER BY deadline";
         List<ScholarshipModel> scholarships = new ArrayList<>();
         try (Connection connection = DriverManager.getConnection(
@@ -45,8 +45,6 @@ public class ScholarshipRepository {
                         results.getString("category"),
                         results.getString("program"),
                         results.getString("description"),
-                        results.getString("eligibility"),
-                        results.getDouble("amount"),
                         openingDate == null ? null : openingDate.toLocalDate(),
                         deadline == null ? null : deadline.toLocalDate()));
             }
@@ -56,7 +54,7 @@ public class ScholarshipRepository {
 
     public List<AdminScholarshipModel> findAllForAdmin() {
         String sql = "SELECT s.scholarship_id, s.title, s.category, s.program, s.description, "
-                + "s.eligibility, s.amount, s.opening_date, s.deadline, s.status, "
+                + "s.opening_date, s.deadline, s.status, "
                 + "(SELECT COUNT(*) FROM scholarship_application a "
                 + "WHERE a.scholarship_title = s.title) AS applicant_count "
                 + "FROM scholarship s ORDER BY s.deadline, s.title";
@@ -71,8 +69,7 @@ public class ScholarshipRepository {
                 ScholarshipModel scholarship = new ScholarshipModel(
                         results.getInt("scholarship_id"), results.getString("title"),
                         results.getString("category"), results.getString("program"),
-                        results.getString("description"), results.getString("eligibility"),
-                        results.getDouble("amount"),
+                        results.getString("description"),
                         openingDate == null ? null : openingDate.toLocalDate(),
                         deadline == null ? null : deadline.toLocalDate());
                 scholarships.add(new AdminScholarshipModel(scholarship,
@@ -87,10 +84,10 @@ public class ScholarshipRepository {
     public void saveForAdmin(ScholarshipModel scholarship) {
         boolean insert = scholarship.id <= 0;
         String sql = insert
-                ? "INSERT INTO scholarship (title, category, program, description, eligibility, "
-                        + "amount, opening_date, deadline, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')"
+                ? "INSERT INTO scholarship (title, category, program, description, "
+                        + "opening_date, deadline, status) VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE')"
                 : "UPDATE scholarship SET title = ?, category = ?, program = ?, description = ?, "
-                        + "eligibility = ?, amount = ?, opening_date = ?, deadline = ? "
+                        + "opening_date = ?, deadline = ? "
                         + "WHERE scholarship_id = ?";
         try (Connection connection = DriverManager.getConnection(
                     databaseUrl, databaseUser, databasePassword);
@@ -99,13 +96,11 @@ public class ScholarshipRepository {
             statement.setString(2, scholarship.category);
             statement.setString(3, scholarship.program);
             statement.setString(4, scholarship.description);
-            statement.setString(5, scholarship.eligibility);
-            statement.setDouble(6, scholarship.amount);
-            statement.setDate(7, scholarship.openingDate == null ? null
+            statement.setDate(5, scholarship.openingDate == null ? null
                     : java.sql.Date.valueOf(scholarship.openingDate));
-            statement.setDate(8, scholarship.deadline == null ? null
+            statement.setDate(6, scholarship.deadline == null ? null
                     : java.sql.Date.valueOf(scholarship.deadline));
-            if (!insert) statement.setInt(9, scholarship.id);
+            if (!insert) statement.setInt(7, scholarship.id);
             if (statement.executeUpdate() == 0 && !insert) {
                 throw new IllegalStateException("Scholarship was not found.");
             }

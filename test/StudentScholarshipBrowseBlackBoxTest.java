@@ -54,8 +54,8 @@ public final class StudentScholarshipBrowseBlackBoxTest {
     }
 
     private static ScholarshipModel scholarship(int id, String title, String category, String program) {
-        return new ScholarshipModel(id, title, category, program, "Description", "Eligible students",
-                10000, LocalDate.now(), LocalDate.now().plusDays(20));
+        return new ScholarshipModel(id, title, category, program, "Description",
+                LocalDate.now(), LocalDate.now().plusDays(20));
     }
 
     private static void run(String name, Runnable test) {

@@ -18,6 +18,8 @@ public final class ScholarshipAdvertisementUseCasesBlackBoxTest {
     public static void main(String[] args) {
         run("advertise persists valid published scholarship", ScholarshipAdvertisementUseCasesBlackBoxTest::publishesValidAd);
         run("advertise rejects invalid input before persistence", ScholarshipAdvertisementUseCasesBlackBoxTest::rejectsInvalidAd);
+        run("advertise validates the opening and deadline dates",
+                ScholarshipAdvertisementUseCasesBlackBoxTest::rejectsInvalidDateWindows);
         run("advertise restores unpublished state after persistence failure", ScholarshipAdvertisementUseCasesBlackBoxTest::rollsBackFailedPublish);
         run("browse separates available and previous scholarships", ScholarshipAdvertisementUseCasesBlackBoxTest::filtersAvailableAndPrevious);
         run("manage edits and changes publication state", ScholarshipAdvertisementUseCasesBlackBoxTest::managesAdLifecycle);
@@ -47,6 +49,27 @@ public final class ScholarshipAdvertisementUseCasesBlackBoxTest {
         assertEquals("Please enter the scholarship title", result);
         assertEquals(0, repository.saves);
         assertFalse(invalid.isPublished());
+    }
+
+    private static void rejectsInvalidDateWindows() {
+        LocalDate today = LocalDate.now();
+        assertDateRejected(ad("Past opening", "Need-Based", "BS",
+                today.minusDays(1), today.plusDays(2)),
+                "Opening date cannot be in the past");
+        assertDateRejected(ad("Missing deadline", "Need-Based", "BS",
+                today.plusDays(1), null), "Please select a deadline");
+        assertDateRejected(ad("Deadline too early", "Need-Based", "BS",
+                today.plusDays(2), today.plusDays(2)),
+                "Deadline must be after the opening date");
+    }
+
+    private static void assertDateRejected(ScholarshipAdvertisementModel advertisement,
+            String expectedError) {
+        CountingRepository repository = new CountingRepository();
+        String result = new AdvertiseScholarshipController(repository).publish(advertisement);
+        assertEquals(expectedError, result);
+        assertEquals(0, repository.saves);
+        assertFalse(advertisement.isPublished());
     }
 
     private static void rollsBackFailedPublish() {

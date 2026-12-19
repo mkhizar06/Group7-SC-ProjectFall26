@@ -164,7 +164,6 @@ public class ScholarshipAdsView extends JPanel {
               + "Opening Date: " + s.openingDate + "\n"
               + "Deadline: " + s.deadline + "\n\n"
               + "Description:\n" + s.description + "\n\n"
-              + "Eligibility Criteria:\n" + s.eligibility + "\n\n"
               + "Note: Once a scholarship application is approved, you cannot receive any other scholarship.");
         txtDetails.setCaretPosition(0);
 
