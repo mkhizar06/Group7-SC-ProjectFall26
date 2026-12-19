@@ -1,5 +1,4 @@
 import { FormEvent, useRef, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
 import { UserAccount, UserRole } from '../types';
 import { isValidEmailSyntax, normalizeEmail } from '../utils/validation';
 import { BrandMark } from './BrandMark';
@@ -191,9 +190,6 @@ export function LoginScreen({
     setRole('Student');
     switchToLogin(normalized, { text: result.message, tone: 'success' });
   };
-
-  const demoStudent = accounts.find((a) => a.role === 'Student');
-  const demoAdmin = accounts.find((a) => a.role === 'Admin');
 
   return (
     <div className="min-h-screen grid lg:grid-cols-12 bg-canvas">
@@ -570,52 +566,6 @@ export function LoginScreen({
               </form>
             )}
 
-            {/* Quick sample portal entry for testing both roles */}
-            {mode === 'login' && (demoStudent || demoAdmin) && (
-              <div className="mt-6 pt-5 border-t border-line-soft">
-                <p className="text-xs font-medium text-ink-muted mb-3">
-                  Explore with a sample account
-                </p>
-                <div className="space-y-2">
-                  {demoStudent && (
-                    <button
-                      type="button"
-                      onClick={() => onLoginSuccess(demoStudent)}
-                      className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg bg-canvas hover:bg-subtle text-left transition-colors duration-150"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-ink truncate">
-                          {demoStudent.fullName}{' '}
-                          <span className="font-normal text-ink-muted">· Student</span>
-                        </p>
-                        <p className="text-xs text-ink-muted truncate font-mono">
-                          {demoStudent.email}
-                        </p>
-                      </div>
-                      <ArrowRight className="h-4 w-4 text-ink-muted shrink-0" />
-                    </button>
-                  )}
-                  {demoAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => onLoginSuccess(demoAdmin)}
-                      className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg bg-canvas hover:bg-subtle text-left transition-colors duration-150"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-ink truncate">
-                          {demoAdmin.fullName}{' '}
-                          <span className="font-normal text-ink-muted">· Admin</span>
-                        </p>
-                        <p className="text-xs text-ink-muted truncate font-mono">
-                          {demoAdmin.email}
-                        </p>
-                      </div>
-                      <ArrowRight className="h-4 w-4 text-ink-muted shrink-0" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
           </div>
         </div>
 

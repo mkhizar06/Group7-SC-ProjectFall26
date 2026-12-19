@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { RefreshCw, Search, X } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import {
   AcademicProgram,
   Scholarship,
@@ -15,8 +15,7 @@ import {
 } from '../utils/validation';
 import { WindowStatusText } from './StatusText';
 
-type CategoryFilter = 'All' | ScholarshipCategory;
-type ProgramFilter = 'All' | AcademicProgram;
+type FilterChoice = 'all' | `category:${ScholarshipCategory}` | `program:${AcademicProgram}`;
 
 interface ScholarshipAdsViewProps {
   scholarships: Scholarship[];
@@ -28,9 +27,6 @@ interface ScholarshipAdsViewProps {
   onViewFeedback: (trackingId: string) => void;
 }
 
-const CATEGORIES: CategoryFilter[] = ['All', 'Need', 'Merit'];
-const PROGRAMS: ProgramFilter[] = ['All', 'BS', 'MS/MPhil', 'PhD'];
-
 export function ScholarshipAdsView({
   scholarships,
   studentApplications,
@@ -40,9 +36,7 @@ export function ScholarshipAdsView({
   onApply,
   onViewFeedback,
 }: ScholarshipAdsViewProps) {
-  const [category, setCategory] = useState<CategoryFilter>('All');
-  const [program, setProgram] = useState<ProgramFilter>('All');
-  const [search, setSearch] = useState('');
+  const [filterBy, setFilterBy] = useState<FilterChoice>('all');
   const [selectedId, setSelectedId] = useState<string | null>(
     initialSelectedId ?? scholarships[0]?.id ?? null
   );
@@ -50,29 +44,21 @@ export function ScholarshipAdsView({
 
   useEffect(() => {
     if (initialSelectedId) {
-      setCategory('All');
-      setProgram('All');
-      setSearch('');
+      setFilterBy('all');
       setSelectedId(initialSelectedId);
       onClearInitialSelected();
     }
   }, [initialSelectedId, onClearInitialSelected]);
 
   const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
     return scholarships.filter((item) => {
-      if (category !== 'All' && item.category !== category) return false;
-      if (program !== 'All' && item.program !== program) return false;
-      if (!query) return true;
-      return (
-        item.title.toLowerCase().includes(query) ||
-        item.category.toLowerCase().includes(query) ||
-        item.program.toLowerCase().includes(query) ||
-        item.description.toLowerCase().includes(query) ||
-        item.eligibility.toLowerCase().includes(query)
-      );
+      if (filterBy.startsWith('category:') &&
+          item.category !== filterBy.slice('category:'.length)) return false;
+      if (filterBy.startsWith('program:') &&
+          item.program !== filterBy.slice('program:'.length)) return false;
+      return true;
     });
-  }, [scholarships, category, program, search]);
+  }, [scholarships, filterBy]);
 
   useEffect(() => {
     if (filtered.length === 0) {
@@ -100,9 +86,7 @@ export function ScholarshipAdsView({
   };
 
   const resetFilters = () => {
-    setCategory('All');
-    setProgram('All');
-    setSearch('');
+    setFilterBy('all');
   };
 
   const selectedWindow = selected
@@ -155,85 +139,27 @@ export function ScholarshipAdsView({
       </div>
 
       {/* Filter toolbar */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-ink-muted whitespace-nowrap">
-            Category
-          </span>
-          <div
-            role="group"
-            aria-label="Filter by category"
-            className="inline-flex items-center p-1 bg-subtle rounded-lg gap-0.5"
-          >
-            {CATEGORIES.map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => setCategory(item)}
-                aria-pressed={category === item}
-                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                  category === item
-                    ? 'bg-surface text-forest shadow-xs'
-                    : 'text-ink-muted hover:text-ink'
-                }`}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-ink-muted whitespace-nowrap">
-            Program
-          </span>
-          <div
-            role="group"
-            aria-label="Filter by program"
-            className="inline-flex items-center p-1 bg-subtle rounded-lg gap-0.5"
-          >
-            {PROGRAMS.map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => setProgram(item)}
-                aria-pressed={program === item}
-                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                  program === item
-                    ? 'bg-surface text-forest shadow-xs'
-                    : 'text-ink-muted hover:text-ink'
-                }`}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="relative flex-1 min-w-[220px] max-w-sm ml-auto">
-          <Search
-            className="h-4 w-4 text-ink-faint absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search scholarships..."
-            aria-label="Search scholarships"
-            className="w-full h-9 pl-9 pr-8 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-faint focus:border-forest transition-colors"
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch('')}
-              aria-label="Clear search"
-              className="absolute right-2 top-1/2 -translate-y-1/2 h-6 w-6 flex items-center justify-center rounded text-ink-muted hover:text-ink"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
+      <div className="flex items-center gap-2">
+        <label htmlFor="scholarship-filter" className="text-xs font-medium text-ink-muted whitespace-nowrap">
+          Filter By:
+        </label>
+        <select
+          id="scholarship-filter"
+          value={filterBy}
+          onChange={(event) => setFilterBy(event.target.value as FilterChoice)}
+          className="h-9 min-w-[220px] px-3 rounded-lg border border-line bg-surface text-sm text-ink focus:border-forest transition-colors"
+        >
+          <option value="all">All scholarships</option>
+          <optgroup label="Category">
+            <option value="category:Need">Need</option>
+            <option value="category:Merit">Merit</option>
+          </optgroup>
+          <optgroup label="Program">
+            <option value="program:BS">BS</option>
+            <option value="program:MS/MPhil">MS/MPhil</option>
+            <option value="program:PhD">PhD</option>
+          </optgroup>
+        </select>
       </div>
 
       {/* Master-detail split */}
@@ -273,7 +199,7 @@ export function ScholarshipAdsView({
                         No scholarships match your filters.
                       </p>
                       <p className="text-xs text-ink-muted mt-1">
-                        Try clearing the search query or selecting another category.
+                        Choose another filter or show all scholarships.
                       </p>
                       <button
                         type="button"

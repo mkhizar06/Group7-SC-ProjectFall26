@@ -17,8 +17,7 @@ export const SINGLE_AWARD_NOTE =
   'Note: Once a scholarship application is approved, you cannot receive any other scholarship.';
 
 /**
- * Reference "today" pinned to current local system date so seeded 2026/2027
- * scholarship windows stay accurate whenever the app is opened.
+ * Reference "today" to the current local system date for scholarship windows.
  */
 export function getTodayIso(): string {
   const now = new Date();

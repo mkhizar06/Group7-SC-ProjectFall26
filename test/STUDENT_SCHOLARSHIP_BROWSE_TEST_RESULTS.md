@@ -9,7 +9,7 @@
 | Sr.No | Test Case | Observed Result | Pass/Fail |
 | --- | --- | --- | --- |
 | 1 | Active scholarship filtering | Category, program, and case-insensitive trimmed search return the matching scholarship. | PASS |
-| 2 | Database-unavailable fallback | Shows the two sample scholarships and a database-unavailable status when active lookup fails. | PASS |
+| 2 | Database unavailable | Shows no scholarships and a database-unavailable status when active lookup fails. | PASS |
 | 3 | Result isolation | Clearing the returned visible-results list does not mutate controller state. | PASS |
 
 ## Scope

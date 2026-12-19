@@ -39,7 +39,7 @@ public class MainFrame extends JFrame implements ScholarshipSystemController.Vie
     private final CardLayout workspaceLayout = (CardLayout) workspaceContent.getLayout();
     private final JPanel navigationPanel = new JPanel();
     private final Map<String, JToggleButton> navigationButtons = new LinkedHashMap<>();
-    private final JLabel breadcrumbLabel = new JLabel("Student  /  Overview");
+    private final JLabel breadcrumbLabel = new JLabel("Student  /  Dashboard");
     private final JLabel profileInitials = new JLabel("SH", SwingConstants.CENTER);
     private final JLabel profileName = new JLabel(" ");
     private final JLabel profileDetails = new JLabel(" ");
@@ -172,7 +172,7 @@ public class MainFrame extends JFrame implements ScholarshipSystemController.Vie
         navigationPanel.removeAll();
         navigationButtons.clear();
         ButtonGroup group = new ButtonGroup();
-        addNavigationButton(group, "Overview", "overview", this::showDashboardPage);
+        addNavigationButton(group, "Dashboard", "overview", this::showDashboardPage);
         if ("Student".equals(user.role)) {
             addNavigationButton(group, "Scholarships", "scholarships",
                     () -> controller.browseScholarships());
@@ -212,7 +212,7 @@ public class MainFrame extends JFrame implements ScholarshipSystemController.Vie
 
     private void showDashboardPage() {
         workspaceLayout.show(workspaceContent, DASHBOARD_CARD);
-        updateBreadcrumb("Overview");
+        updateBreadcrumb("Dashboard");
         setActiveNavigation("overview");
         screenLayout.show(screenPanel, WORKSPACE_CARD);
     }

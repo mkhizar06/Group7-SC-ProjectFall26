@@ -26,9 +26,8 @@ public class ScholarshipController {
             allScholarships = repository.findActive();
             statusMessage = "Loaded " + allScholarships.size() + " active scholarship(s).";
         } catch (SQLException exception) {
-            allScholarships = repository.findDemoScholarships();
-            statusMessage = "Database unavailable - showing sample data. ("
-                    + exception.getMessage() + ")";
+            allScholarships = new ArrayList<>();
+            statusMessage = "Database unavailable. No scholarships could be loaded.";
         }
         return filter();
     }

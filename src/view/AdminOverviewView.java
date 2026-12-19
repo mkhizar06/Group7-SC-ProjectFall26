@@ -59,7 +59,7 @@ public final class AdminOverviewView extends JPanel {
         JPanel pageHeader = new JPanel();
         pageHeader.setLayout(new BoxLayout(pageHeader, BoxLayout.Y_AXIS));
         pageHeader.setBackground(Theme.BACKGROUND);
-        JLabel title = new JLabel("Administrator Overview");
+        JLabel title = new JLabel("Administrator Dashboard");
         Theme.stylePageTitle(title);
         JLabel subtitle = new JLabel(user.name + "  ·  Scholarship administration");
         Theme.styleMutedLabel(subtitle);

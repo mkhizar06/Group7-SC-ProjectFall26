@@ -3,15 +3,12 @@ import { X } from 'lucide-react';
 import {
   AcademicProgram,
   Scholarship,
-  ScholarshipApplication,
   ScholarshipCategory,
 } from '../types';
-import { formatDate, getScholarshipWindow, getTodayIso } from '../utils/validation';
-import { WindowStatusText } from './StatusText';
+import { formatDate, getTodayIso } from '../utils/validation';
 
 interface AdminScholarshipsViewProps {
   scholarships: Scholarship[];
-  applications: ScholarshipApplication[];
   openCreateSignal: number;
   onSaveScholarship: (scholarship: Scholarship, isNew: boolean) => void;
 }
@@ -54,7 +51,6 @@ function createEmptyForm(): FormState {
 
 export function AdminScholarshipsView({
   scholarships,
-  applications,
   openCreateSignal,
   onSaveScholarship,
 }: AdminScholarshipsViewProps) {
@@ -158,30 +154,24 @@ export function AdminScholarshipsView({
           <table className="w-full text-sm text-left">
             <thead>
               <tr className="bg-forest text-white text-xs font-medium">
+                <th className="py-3 pl-5 pr-3 font-medium whitespace-nowrap">Sr No.</th>
                 <th className="py-3 pl-5 pr-3 font-medium">Title</th>
                 <th className="py-3 px-3 font-medium whitespace-nowrap">Category</th>
                 <th className="py-3 px-3 font-medium whitespace-nowrap">Program</th>
                 <th className="py-3 px-3 font-medium whitespace-nowrap">Opening Date</th>
                 <th className="py-3 px-3 font-medium whitespace-nowrap">Deadline</th>
-                <th className="py-3 px-3 font-medium text-right whitespace-nowrap">
-                  Applicants
-                </th>
-                <th className="py-3 px-3 font-medium text-right whitespace-nowrap">
-                  Status
-                </th>
                 <th className="py-3 pl-3 pr-5 font-medium text-right whitespace-nowrap">
                   Action
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line-soft">
-              {scholarships.map((item) => {
-                const win = getScholarshipWindow(item.openingDate, item.deadline);
-                const applicants = applications.filter(
-                  (a) => a.scholarshipTitle === item.title
-                ).length;
+              {scholarships.map((item, index) => {
                 return (
                   <tr key={item.id} className="hover:bg-subtle/50 transition-colors">
+                    <td className="py-3.5 pl-5 pr-3 text-ink-secondary tabular-nums">
+                      {index + 1}
+                    </td>
                     <td className="py-3.5 pl-5 pr-3 min-w-[200px]">
                       <p className="font-medium text-ink">{item.title}</p>
                       <p className="text-xs text-ink-muted mt-0.5">{item.coverage}</p>
@@ -197,12 +187,6 @@ export function AdminScholarshipsView({
                     </td>
                     <td className="py-3.5 px-3 font-mono text-xs tabular-nums text-ink-secondary whitespace-nowrap">
                       {formatDate(item.deadline)}
-                    </td>
-                    <td className="py-3.5 px-3 text-right font-mono text-xs tabular-nums text-ink">
-                      {applicants}
-                    </td>
-                    <td className="py-3.5 px-3 text-right text-xs whitespace-nowrap">
-                      <WindowStatusText status={win} />
                     </td>
                     <td className="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
                       <button

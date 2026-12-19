@@ -9,7 +9,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -115,17 +114,4 @@ public class ScholarshipRepository {
         }
     }
 
-    public List<ScholarshipModel> findDemoScholarships() {
-        LocalDate today = LocalDate.now();
-        List<ScholarshipModel> scholarships = new ArrayList<>();
-        scholarships.add(new ScholarshipModel(1, "Need-Based BS Aid", "Need", "BS",
-                "Financial support for BS students facing financial hardship.",
-                "Enrolled in BS; family income below threshold; income documents required.",
-                50000, today.minusDays(5), today.plusDays(30)));
-        scholarships.add(new ScholarshipModel(2, "Merit Excellence Award", "Merit", "MS/MPhil",
-                "Awarded to top performing MS/MPhil students.",
-                "CGPA 3.5 or above; no active scholarship.", 80000,
-                today.plusDays(10), today.plusDays(45)));
-        return scholarships;
-    }
 }
