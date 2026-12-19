@@ -99,8 +99,6 @@ Review and merit screens are present, but application repositories, award-result
 
 `src/repository/DatabaseConnection.java` is the canonical JDBC provider. `src/database/DatabaseConnection.java` delegates to it for compatibility, so all repositories use the same URL and credentials. By default, the entire application uses the `Login` database at `jdbc:mysql://localhost:3306/Login`; set `APP_DB_URL`, `APP_DB_USER`, and `APP_DB_PASSWORD` to match the XAMPP MariaDB connection. `run.bat` refreshes these settings from the Windows user environment before launch. The student account, scholarship, application, feedback, and admin advertisement features all share this database. Run `database/schema.sql` against `Login` before launching. The admin advertisement editor does not collect eligibility or award amount, so those rows use an empty eligibility value and amount `0`; the admin scholarship manager can fill those fields.
 
-Older advertisements may still be in `scholars_home.scholarship_advertisements`. They are not deleted or moved automatically. Export that table from the old database, import it into `Login` with the same table name, then run `database/migrate_legacy_scholarship_advertisements.sql` to copy its rows into the shared `scholarship` table. The migration can be rerun without duplicating matching advertisements; keep the exported/source table until the imported records are verified.
-
 The `repository.advertisements.ScholarshipAdvertisementRepository` interface is the storage boundary used by Controllers. `JdbcScholarshipAdvertisementRepository` is the MySQL implementation; `InMemoryScholarshipAdvertisementRepository` is an in-memory implementation for tests or development.
 
 ## Naming conventions
