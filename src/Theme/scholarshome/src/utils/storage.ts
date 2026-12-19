@@ -1,10 +1,4 @@
 import {
-  SEED_ACCOUNTS,
-  SEED_APPLICATIONS,
-  SEED_NOTIFICATIONS,
-  SEED_SCHOLARSHIPS,
-} from '../data/seedData';
-import {
   Scholarship,
   ScholarshipApplication,
   ScholarshipDraft,
@@ -21,13 +15,20 @@ const KEYS = {
   sessionUserId: 'scholarshome_session_user_v1',
 } as const;
 
-function readJson<T>(key: string, fallback: T): T {
+const LEGACY_SEEDED_IDS = {
+  accounts: new Set(['usr-student-1', 'usr-student-2', 'usr-admin-1']),
+  scholarships: new Set(['sch-01', 'sch-02', 'sch-03', 'sch-04', 'sch-05', 'sch-06', 'sch-07']),
+  applications: new Set(['app-101', 'app-102', 'app-103', 'app-104', 'app-105']),
+  notifications: new Set(['not-01', 'not-02', 'not-03', 'not-04', 'not-05']),
+} as const;
+
+function readJson<T>(key: string, emptyValue: T): T {
   try {
     const raw = window.localStorage.getItem(key);
-    if (!raw) return fallback;
+    if (!raw) return emptyValue;
     return JSON.parse(raw) as T;
   } catch {
-    return fallback;
+    return emptyValue;
   }
 }
 
@@ -41,7 +42,8 @@ function writeJson<T>(key: string, value: T): boolean {
 }
 
 export function loadAccounts(): UserAccount[] {
-  return readJson<UserAccount[]>(KEYS.accounts, SEED_ACCOUNTS);
+  return readJson<UserAccount[]>(KEYS.accounts, [])
+    .filter((account) => !LEGACY_SEEDED_IDS.accounts.has(account.id));
 }
 
 export function saveAccounts(accounts: UserAccount[]): void {
@@ -49,7 +51,8 @@ export function saveAccounts(accounts: UserAccount[]): void {
 }
 
 export function loadScholarships(): Scholarship[] {
-  return readJson<Scholarship[]>(KEYS.scholarships, SEED_SCHOLARSHIPS);
+  return readJson<Scholarship[]>(KEYS.scholarships, [])
+    .filter((scholarship) => !LEGACY_SEEDED_IDS.scholarships.has(scholarship.id));
 }
 
 export function saveScholarships(scholarships: Scholarship[]): void {
@@ -57,7 +60,8 @@ export function saveScholarships(scholarships: Scholarship[]): void {
 }
 
 export function loadApplications(): ScholarshipApplication[] {
-  return readJson<ScholarshipApplication[]>(KEYS.applications, SEED_APPLICATIONS);
+  return readJson<ScholarshipApplication[]>(KEYS.applications, [])
+    .filter((application) => !LEGACY_SEEDED_IDS.applications.has(application.id));
 }
 
 export function saveApplications(applications: ScholarshipApplication[]): void {
@@ -65,7 +69,8 @@ export function saveApplications(applications: ScholarshipApplication[]): void {
 }
 
 export function loadNotifications(): StudentNotification[] {
-  return readJson<StudentNotification[]>(KEYS.notifications, SEED_NOTIFICATIONS);
+  return readJson<StudentNotification[]>(KEYS.notifications, [])
+    .filter((notification) => !LEGACY_SEEDED_IDS.notifications.has(notification.id));
 }
 
 export function saveNotifications(notifications: StudentNotification[]): void {
@@ -83,10 +88,10 @@ export function saveDrafts(drafts: Record<string, ScholarshipDraft>): boolean {
 export function loadSessionUserId(): string | null {
   try {
     const raw = window.localStorage.getItem(KEYS.sessionUserId);
-    if (raw === null) return SEED_ACCOUNTS[0].id; // Land in demo student workspace on first open
-    return raw === 'SIGNED_OUT' ? null : raw;
+    if (raw === null || raw === 'SIGNED_OUT' || LEGACY_SEEDED_IDS.accounts.has(raw)) return null;
+    return raw;
   } catch {
-    return SEED_ACCOUNTS[0].id;
+    return null;
   }
 }
 

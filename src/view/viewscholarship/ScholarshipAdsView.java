@@ -21,9 +21,10 @@ public class ScholarshipAdsView extends JPanel {
     // ---------- UI ----------
     private final Runnable onBack;               // null = hide Back button
     private final Consumer<ScholarshipModel> onApply; // receives the selected scholarship
-    private final JComboBox<String> cbCategory = new JComboBox<>(new String[]{"All", "Need", "Merit"});
-    private final JComboBox<String> cbProgram  = new JComboBox<>(new String[]{"All", "BS", "MS/MPhil", "PhD"});
-    private final JTextField txtSearch = new JTextField(15);
+        private final JComboBox<String> filterBy = new JComboBox<>(new String[]{
+            "All scholarships", "Category: Need", "Category: Merit",
+            "Program: BS", "Program: MS/MPhil", "Program: PhD"
+        });
     private final DefaultTableModel model = new DefaultTableModel(
             new String[]{"Title", "Category", "Program", "Opening Date", "Deadline"}, 0) {
         @Override public boolean isCellEditable(int r, int c) { return false; }
@@ -61,13 +62,9 @@ public class ScholarshipAdsView extends JPanel {
 
         JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         filters.setBackground(Theme.BACKGROUND);
-        // Give the filter inputs and refresh action the same treatment as the forms.
-        Theme.styleInput(cbCategory);
-        Theme.styleInput(cbProgram);
-        Theme.styleInput(txtSearch);
-        filters.add(new JLabel("Category:")); filters.add(cbCategory);
-        filters.add(new JLabel("Program:"));  filters.add(cbProgram);
-        filters.add(new JLabel("Search:"));   filters.add(txtSearch);
+        Theme.styleInput(filterBy);
+        filters.add(new JLabel("Filter By:"));
+        filters.add(filterBy);
         JButton btnRefresh = new JButton("Refresh");
         Theme.styleButton(btnRefresh);
         filters.add(btnRefresh);
@@ -117,14 +114,7 @@ public class ScholarshipAdsView extends JPanel {
         add(bottom, BorderLayout.SOUTH);
 
         // Events
-        cbCategory.addActionListener(e -> applyFilters());
-        cbProgram.addActionListener(e -> applyFilters());
-        txtSearch.addActionListener(e -> applyFilters());
-        txtSearch.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-            @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { applyFilters(); }
-            @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { applyFilters(); }
-            @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { applyFilters(); }
-        });
+        filterBy.addActionListener(e -> applyFilters());
         btnRefresh.addActionListener(e -> loadScholarships());
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) showDetails();
@@ -141,9 +131,15 @@ public class ScholarshipAdsView extends JPanel {
     }
 
     private void applyFilters() {
-        String cat = (String) cbCategory.getSelectedItem();
-        String prog = (String) cbProgram.getSelectedItem();
-        shown = controller.setFilters(cat, prog, txtSearch.getText());
+        String selection = (String) filterBy.getSelectedItem();
+        String category = "All";
+        String program = "All";
+        if (selection != null && selection.startsWith("Category: ")) {
+            category = selection.substring("Category: ".length());
+        } else if (selection != null && selection.startsWith("Program: ")) {
+            program = selection.substring("Program: ".length());
+        }
+        shown = controller.setFilters(category, program, "");
         renderScholarships();
     }
 

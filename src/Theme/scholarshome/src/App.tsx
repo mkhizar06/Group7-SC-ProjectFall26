@@ -45,7 +45,7 @@ import {
 } from './utils/validation';
 
 const STUDENT_PAGE_TITLES: Record<StudentView, string> = {
-  overview: 'Overview',
+  overview: 'Dashboard',
   scholarships: 'Scholarship Advertisements',
   apply: 'Apply for Scholarship',
   feedback: 'Application Feedback',
@@ -53,7 +53,7 @@ const STUDENT_PAGE_TITLES: Record<StudentView, string> = {
 };
 
 const ADMIN_PAGE_TITLES: Record<AdminView, string> = {
-  overview: 'Overview',
+  overview: 'Dashboard',
   applications: 'Applications Review',
   scholarships: 'Manage Scholarships',
 };
@@ -607,7 +607,6 @@ export default function App() {
             {adminView === 'scholarships' && (
               <AdminScholarshipsView
                 scholarships={scholarships}
-                applications={sortedAllApplications}
                 openCreateSignal={createScholarshipSignal}
                 onSaveScholarship={handleAdminSaveScholarship}
               />

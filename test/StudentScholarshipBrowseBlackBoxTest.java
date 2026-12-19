@@ -13,8 +13,8 @@ public final class StudentScholarshipBrowseBlackBoxTest {
     public static void main(String[] args) {
         run("browse loads active scholarships and filters by category, program, and search",
                 StudentScholarshipBrowseBlackBoxTest::filtersScholarships);
-        run("browse uses sample scholarships when database is unavailable",
-                StudentScholarshipBrowseBlackBoxTest::usesSampleFallback);
+        run("browse stays empty when database is unavailable",
+                StudentScholarshipBrowseBlackBoxTest::staysEmptyOnFailure);
         run("visible results are returned as a defensive copy",
                 StudentScholarshipBrowseBlackBoxTest::protectsVisibleResults);
         System.out.println("Passed " + passed + " student scholarship browse black-box tests.");
@@ -33,15 +33,14 @@ public final class StudentScholarshipBrowseBlackBoxTest {
         assertEquals(List.of(repository.active.get(0)), matches);
     }
 
-    private static void usesSampleFallback() {
+    private static void staysEmptyOnFailure() {
         FakeScholarshipRepository repository = new FakeScholarshipRepository();
         repository.failure = new SQLException("offline");
         ScholarshipController controller = new ScholarshipController(repository);
 
         List<ScholarshipModel> results = controller.refresh();
-        assertEquals(2, results.size());
-        assertTrue(controller.getStatusMessage().contains("Database unavailable - showing sample data."));
-        assertEquals("Need-Based BS Aid", results.get(0).title);
+        assertEquals(0, results.size());
+        assertEquals("Database unavailable. No scholarships could be loaded.", controller.getStatusMessage());
     }
 
     private static void protectsVisibleResults() {
@@ -65,10 +64,6 @@ public final class StudentScholarshipBrowseBlackBoxTest {
         System.out.println("PASS: " + name);
     }
 
-    private static void assertTrue(boolean condition) {
-        if (!condition) throw new AssertionError("expected true");
-    }
-
     private static void assertEquals(Object expected, Object actual) {
         if (expected == null ? actual != null : !expected.equals(actual)) {
             throw new AssertionError("expected <" + expected + "> but was <" + actual + ">");
@@ -85,10 +80,5 @@ public final class StudentScholarshipBrowseBlackBoxTest {
             return new ArrayList<>(active);
         }
 
-        @Override
-        public List<ScholarshipModel> findDemoScholarships() {
-            return List.of(scholarship(10, "Need-Based BS Aid", "Need", "BS"),
-                    scholarship(11, "Merit Excellence Award", "Merit", "MS/MPhil"));
-        }
     }
 }

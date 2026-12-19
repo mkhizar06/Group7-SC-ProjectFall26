@@ -15,15 +15,14 @@ import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
-import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 public final class AdminApplicationsView extends JPanel {
     private static final String[] STATUSES = {
@@ -32,7 +31,6 @@ public final class AdminApplicationsView extends JPanel {
 
     private final AdminManagementController controller;
     private final JComboBox<String> statusFilter = new JComboBox<>(STATUSES);
-    private final JTextField searchField = new JTextField(22);
     private final DefaultTableModel tableModel = new DefaultTableModel(
             new String[]{"Submitted", "Applicant", "Scholarship", "CGPA", "Status"}, 0) {
         @Override
@@ -80,35 +78,19 @@ public final class AdminApplicationsView extends JPanel {
         titleBlock.add(Box.createVerticalStrut(5));
         titleBlock.add(description);
 
-        JPanel filters = new JPanel(new GridLayout(1, 2, 10, 0));
+        JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         filters.setBackground(Theme.BACKGROUND);
+        JLabel statusFilterLabel = new JLabel("Filter by status:");
+        statusFilterLabel.setFont(Theme.SMALL);
+        statusFilterLabel.setForeground(Theme.MUTED);
         statusFilter.setFont(Theme.NORMAL);
         Theme.styleInput(statusFilter);
-        searchField.setFont(Theme.NORMAL);
-        searchField.setToolTipText("Search applicant, registration number, tracking ID, or scholarship");
-        Theme.styleInput(searchField);
+        filters.add(statusFilterLabel);
         filters.add(statusFilter);
-        filters.add(searchField);
 
         header.add(titleBlock, BorderLayout.NORTH);
         header.add(filters, BorderLayout.SOUTH);
         statusFilter.addActionListener(event -> renderRows());
-        searchField.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-            @Override
-            public void insertUpdate(javax.swing.event.DocumentEvent event) {
-                renderRows();
-            }
-
-            @Override
-            public void removeUpdate(javax.swing.event.DocumentEvent event) {
-                renderRows();
-            }
-
-            @Override
-            public void changedUpdate(javax.swing.event.DocumentEvent event) {
-                renderRows();
-            }
-        });
         return header;
     }
 
@@ -225,15 +207,10 @@ public final class AdminApplicationsView extends JPanel {
 
     private void renderRows() {
         String filter = (String) statusFilter.getSelectedItem();
-        String query = searchField.getText().trim().toLowerCase(Locale.ROOT);
         visibleApplications = new ArrayList<>();
         tableModel.setRowCount(0);
         for (AdminApplicationModel application : allApplications) {
             if (filter != null && !"All".equals(filter) && !filter.equals(application.status)) continue;
-            String searchable = (application.applicantName + " " + application.registrationNumber
-                    + " " + application.trackingId + " " + application.scholarshipTitle)
-                    .toLowerCase(Locale.ROOT);
-            if (!searchable.contains(query)) continue;
             visibleApplications.add(application);
             tableModel.addRow(new Object[]{application.submittedAt.toLocalDate(),
                     application.applicantName, application.scholarshipTitle,

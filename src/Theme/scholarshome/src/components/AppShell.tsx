@@ -72,7 +72,7 @@ export function AppShell({
   const navItems: NavItem[] =
     user.role === 'Student'
       ? [
-          { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+          { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
           { id: 'scholarships', label: 'Scholarships', icon: BookOpen },
           {
             id: 'apply',
@@ -89,7 +89,7 @@ export function AppShell({
           },
         ]
       : [
-          { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+          { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
           {
             id: 'applications',
             label: 'Applications',

@@ -60,7 +60,7 @@ export function AdminOverview({
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl sm:text-[28px] font-semibold tracking-tight text-ink">
-          Administrator Overview
+          Administrator Dashboard
         </h1>
         <p className="text-sm text-ink-muted mt-1">
           {user.fullName} · {user.department}

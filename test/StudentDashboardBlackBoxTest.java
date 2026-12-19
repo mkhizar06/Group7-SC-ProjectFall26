@@ -20,8 +20,8 @@ public final class StudentDashboardBlackBoxTest {
     public static void main(String[] args) {
         run("dashboard combines open scholarships, applications, draft, and reminders",
                 StudentDashboardBlackBoxTest::loadsDashboard);
-        run("dashboard retains usable sample listings when scholarship storage is unavailable",
-                StudentDashboardBlackBoxTest::usesSampleListingsOnFailure);
+        run("dashboard has no fabricated listings when scholarship storage is unavailable",
+                StudentDashboardBlackBoxTest::hasNoListingsOnFailure);
         System.out.println("Passed " + passed + " student dashboard black-box tests.");
     }
 
@@ -52,14 +52,13 @@ public final class StudentDashboardBlackBoxTest {
         assertEquals("", dashboard.dataNotice);
     }
 
-    private static void usesSampleListingsOnFailure() {
+    private static void hasNoListingsOnFailure() {
         FakeScholarshipRepository scholarships = new FakeScholarshipRepository();
         scholarships.failure = new SQLException("offline");
         StudentDashboardModel dashboard = new StudentDashboardController(
                 scholarships, new FakeDraftRepository(null), new FakeApplicationRepository()).load(student());
 
-        assertEquals(1, dashboard.openScholarships.size());
-        assertEquals("Need-Based BS Aid", dashboard.openScholarships.get(0).title);
+        assertEquals(0, dashboard.openScholarships.size());
     }
 
     private static List<String> titles(List<ScholarshipModel> scholarships) {
@@ -109,12 +108,6 @@ public final class StudentDashboardBlackBoxTest {
             return new ArrayList<>(active);
         }
 
-        @Override
-        public List<ScholarshipModel> findDemoScholarships() {
-            LocalDate today = LocalDate.now();
-            return List.of(scholarship(10, "Need-Based BS Aid", today.minusDays(5), today.plusDays(30)),
-                    scholarship(11, "Merit Excellence Award", today.plusDays(10), today.plusDays(45)));
-        }
     }
 
     private static final class FakeDraftRepository extends ScholarshipApplicationDraftRepository {

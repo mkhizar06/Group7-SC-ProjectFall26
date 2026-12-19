@@ -29,7 +29,7 @@ import java.util.List;
 public final class AdminScholarshipsView extends JPanel {
     private final AdminManagementController controller;
     private final DefaultTableModel tableModel = new DefaultTableModel(
-            new String[]{"Title", "Category", "Program", "Opening", "Deadline", "Amount", "Applicants", "Status"}, 0) {
+            new String[]{"Sr No.", "Title", "Category", "Program", "Opening", "Deadline", "Amount"}, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -104,11 +104,12 @@ public final class AdminScholarshipsView extends JPanel {
 
     private void renderRows() {
         tableModel.setRowCount(0);
+        int serialNumber = 1;
         for (AdminScholarshipModel item : scholarships) {
             ScholarshipModel scholarship = item.scholarship;
-            tableModel.addRow(new Object[]{scholarship.title, scholarship.category,
+            tableModel.addRow(new Object[]{serialNumber++, scholarship.title, scholarship.category,
                     scholarship.program, date(scholarship.openingDate), date(scholarship.deadline),
-                    String.format("PKR %,.0f", scholarship.amount), item.applicantCount, item.status});
+                    String.format("PKR %,.0f", scholarship.amount)});
         }
     }
 
