@@ -29,8 +29,8 @@ public class ScholarshipRepository {
 
     public List<ScholarshipModel> findActive() throws SQLException {
         String sql = "SELECT scholarship_id, title, category, program, description, "
-                   + "opening_date, deadline FROM scholarship WHERE status = 'ACTIVE' "
-                   + "AND deadline >= CURDATE() ORDER BY deadline";
+                   + "opening_date, deadline FROM scholarship "
+                   + "WHERE deadline >= CURDATE() ORDER BY deadline";
         List<ScholarshipModel> scholarships = new ArrayList<>();
         try (Connection connection = DriverManager.getConnection(
                     databaseUrl, databaseUser, databasePassword);
@@ -54,7 +54,7 @@ public class ScholarshipRepository {
 
     public List<AdminScholarshipModel> findAllForAdmin() {
         String sql = "SELECT s.scholarship_id, s.title, s.category, s.program, s.description, "
-                + "s.opening_date, s.deadline, s.status, "
+            + "s.opening_date, s.deadline, "
                 + "(SELECT COUNT(*) FROM scholarship_application a "
                 + "WHERE a.scholarship_title = s.title) AS applicant_count "
                 + "FROM scholarship s ORDER BY s.deadline, s.title";
@@ -73,7 +73,7 @@ public class ScholarshipRepository {
                         openingDate == null ? null : openingDate.toLocalDate(),
                         deadline == null ? null : deadline.toLocalDate());
                 scholarships.add(new AdminScholarshipModel(scholarship,
-                        results.getInt("applicant_count"), results.getString("status")));
+                    results.getInt("applicant_count"), "ACTIVE"));
             }
             return scholarships;
         } catch (SQLException exception) {
@@ -85,7 +85,7 @@ public class ScholarshipRepository {
         boolean insert = scholarship.id <= 0;
         String sql = insert
                 ? "INSERT INTO scholarship (title, category, program, description, "
-                        + "opening_date, deadline, status) VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE')"
+                + "opening_date, deadline) VALUES (?, ?, ?, ?, ?, ?)"
                 : "UPDATE scholarship SET title = ?, category = ?, program = ?, description = ?, "
                         + "opening_date = ?, deadline = ? "
                         + "WHERE scholarship_id = ?";
