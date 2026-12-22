@@ -20,13 +20,13 @@ public final class AdminApplicationModel {
     public final LocalDateTime submittedAt;
     public final String status;
     public final String feedback;
-    public final List<String> documents;
+    public final List<SubmittedDocument> documents;
 
     public AdminApplicationModel(long id, String trackingId, String registrationNumber,
             String applicantName, String email, String phoneNumber, String cgpa,
             String category, String scholarshipTitle, String incomeRange,
             String statementOfPurpose, LocalDateTime submittedAt, String status,
-            String feedback, List<String> documents) {
+            String feedback, List<SubmittedDocument> documents) {
         this.id = id;
         this.trackingId = trackingId;
         this.registrationNumber = registrationNumber;

@@ -22,7 +22,7 @@ public class ScholarshipApplicationDraftRepository {
                 + "statement_of_purpose = VALUES(statement_of_purpose)";
         String deleteDocuments = "DELETE FROM application_draft_document WHERE registration_number = ?";
         String insertDocument = "INSERT INTO application_draft_document "
-                + "(registration_number, document_name) VALUES (?, ?)";
+            + "(registration_number, document_name, stored_path) VALUES (?, ?, ?)";
 
         try (Connection connection = DatabaseConnection.open()) {
             connection.setAutoCommit(false);
@@ -44,9 +44,10 @@ public class ScholarshipApplicationDraftRepository {
                 }
 
                 try (PreparedStatement documentStatement = connection.prepareStatement(insertDocument)) {
-                    for (String documentName : application.documentNames) {
+                    for (model.SubmittedDocument document : application.documents) {
                         documentStatement.setString(1, application.registrationNumber);
-                        documentStatement.setString(2, documentName);
+                        documentStatement.setString(2, document.name);
+                        documentStatement.setString(3, document.storedPath);
                         documentStatement.addBatch();
                     }
                     documentStatement.executeBatch();
@@ -65,7 +66,7 @@ public class ScholarshipApplicationDraftRepository {
         String selectDraft = "SELECT registration_number, applicant_name, email, phone_number, cgpa, "
                 + "category, scholarship_title, income_range, statement_of_purpose "
                 + "FROM scholarship_application_draft WHERE registration_number = ?";
-        String selectDocuments = "SELECT document_name FROM application_draft_document "
+        String selectDocuments = "SELECT document_name, stored_path FROM application_draft_document "
                 + "WHERE registration_number = ? ORDER BY draft_document_id";
 
         try (Connection connection = DatabaseConnection.open();
@@ -91,16 +92,19 @@ public class ScholarshipApplicationDraftRepository {
                 statementOfPurpose = result.getString("statement_of_purpose");
             }
 
-            List<String> documentNames = new ArrayList<>();
+            List<model.SubmittedDocument> documents = new ArrayList<>();
             try (PreparedStatement documentStatement = connection.prepareStatement(selectDocuments)) {
                 documentStatement.setString(1, registrationNumber);
                 try (ResultSet results = documentStatement.executeQuery()) {
-                    while (results.next()) documentNames.add(results.getString("document_name"));
+                    while (results.next()) {
+                        documents.add(new model.SubmittedDocument(results.getString("document_name"),
+                                results.getString("stored_path")));
+                    }
                 }
             }
             return new ScholarshipApplicationModel(applicantName, registrationNumber, email,
                     phoneNumber, cgpa, category, scholarshipTitle, incomeRange,
-                    statementOfPurpose, documentNames);
+                    statementOfPurpose, documents);
         } catch (SQLException exception) {
             throw databaseError("Could not load application progress.", exception);
         }
@@ -122,6 +126,8 @@ public class ScholarshipApplicationDraftRepository {
     }
 
     private static IllegalStateException databaseError(String message, SQLException cause) {
+        System.err.println(message + " SQLState=" + cause.getSQLState()
+                + " ErrorCode=" + cause.getErrorCode() + " Message=" + cause.getMessage());
         return new IllegalStateException(message + " Check the MySQL connection and database schema.", cause);
     }
 }

@@ -387,14 +387,16 @@ export function FeedbackView({
                 )}
               </dl>
 
-              <div className="pt-2 border-t border-line-soft">
-                <h3 className="font-display text-xs font-semibold text-ink mb-1.5">
-                  Statement of purpose
-                </h3>
-                <p className="text-sm text-ink-secondary leading-relaxed whitespace-pre-line">
-                  {selected.statementOfPurpose}
-                </p>
-              </div>
+              {selected.statementOfPurpose.trim() && (
+                <div className="pt-2 border-t border-line-soft">
+                  <h3 className="font-display text-xs font-semibold text-ink mb-1.5">
+                    Statement of purpose
+                  </h3>
+                  <p className="text-sm text-ink-secondary leading-relaxed whitespace-pre-line">
+                    {selected.statementOfPurpose}
+                  </p>
+                </div>
+              )}
 
               <div className="pt-2 border-t border-line-soft">
                 <h3 className="font-display text-xs font-semibold text-ink mb-2">

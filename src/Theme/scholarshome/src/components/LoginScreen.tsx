@@ -1,6 +1,6 @@
 import { FormEvent, useRef, useState } from 'react';
 import { UserAccount, UserRole } from '../types';
-import { isValidEmailSyntax, normalizeEmail } from '../utils/validation';
+import { isValidUniversityEmail, normalizeEmail } from '../utils/validation';
 import { BrandMark } from './BrandMark';
 
 const MAX_FAILED_ATTEMPTS = 5;
@@ -92,6 +92,14 @@ export function LoginScreen({
       return;
     }
 
+    if (!isValidUniversityEmail(normalized)) {
+      setLoginMessage({
+        text: 'Use a university email ending in .qau.edu.pk.',
+        tone: 'error',
+      });
+      return;
+    }
+
     const matched = accounts.find(
       (account) =>
         normalizeEmail(account.email) === normalized &&
@@ -146,9 +154,9 @@ export function LoginScreen({
       return;
     }
 
-    if (!isValidEmailSyntax(normalized)) {
+    if (!isValidUniversityEmail(normalized)) {
       setSignupMessage({
-        text: 'Enter a valid university email address.',
+        text: 'Use a university email ending in .qau.edu.pk.',
         tone: 'error',
       });
       return;
@@ -340,7 +348,7 @@ export function LoginScreen({
                     placeholder={
                       role === 'Student'
                         ? 'name@student.qau.edu.pk'
-                        : 'scholarships@qau.edu.pk'
+                        : 'scholarships@staff.qau.edu.pk'
                     }
                     className="w-full h-10 px-3 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-faint focus:border-forest transition-colors"
                   />

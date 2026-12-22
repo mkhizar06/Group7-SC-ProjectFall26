@@ -28,13 +28,13 @@ public final class SignupControllerBlackBoxTest {
     private static void createsStudent() {
         FakeUserRepository repository = new FakeUserRepository();
         SignupController.SignupResult result = new SignupController(repository).signup(
-                "  Test Student ", "  STUDENT@example.edu ", "  2026-BCS-001  ",
+                "  Test Student ", "  STUDENT@student.qau.edu.pk ", "  2026-BCS-001  ",
                 "strongpass1", "strongpass1");
 
         assertTrue(result.succeeded);
         assertEquals("Account created. You can now log in.", result.message);
         assertEquals("Test Student", repository.name);
-        assertEquals("student@example.edu", repository.email);
+        assertEquals("student@student.qau.edu.pk", repository.email);
         assertEquals("2026-BCS-001", repository.registrationNumber);
         assertEquals("strongpass1", repository.password);
         assertEquals(1, repository.createCalls);
@@ -43,7 +43,7 @@ public final class SignupControllerBlackBoxTest {
     private static void requiresName() {
         FakeUserRepository repository = new FakeUserRepository();
         SignupController.SignupResult result = signup(repository, " ",
-                "student@example.edu", "2026-BCS-001", "strongpass1", "strongpass1");
+                "student@student.qau.edu.pk", "2026-BCS-001", "strongpass1", "strongpass1");
 
         assertFalse(result.succeeded);
         assertEquals("Please enter your full name.", result.message);
@@ -53,8 +53,13 @@ public final class SignupControllerBlackBoxTest {
     private static void rejectsInvalidEmail() {
         FakeUserRepository repository = new FakeUserRepository();
         SignupController.SignupResult result = signup(repository, "Test Student",
-                "student@@example.edu", "2026-BCS-001", "strongpass1", "strongpass1");
+            "student@example.edu", "2026-BCS-001", "strongpass1", "strongpass1");
 
+        assertFalse(result.succeeded);
+        assertEquals(0, repository.createCalls);
+
+        result = signup(repository, "Test Student", "student@@student.qau.edu.pk",
+            "2026-BCS-001", "strongpass1", "strongpass1");
         assertFalse(result.succeeded);
         assertEquals(0, repository.createCalls);
     }
@@ -62,7 +67,7 @@ public final class SignupControllerBlackBoxTest {
     private static void validatesRegistrationNumber() {
         FakeUserRepository repository = new FakeUserRepository();
         SignupController.SignupResult result = signup(repository, "Test Student",
-                "student@example.edu", "2026 BCS 001", "strongpass1", "strongpass1");
+                "student@student.qau.edu.pk", "2026 BCS 001", "strongpass1", "strongpass1");
 
         assertFalse(result.succeeded);
         assertEquals(0, repository.createCalls);
@@ -71,12 +76,12 @@ public final class SignupControllerBlackBoxTest {
     private static void validatesPassword() {
         FakeUserRepository repository = new FakeUserRepository();
         SignupController.SignupResult tooShort = signup(repository, "Test Student",
-                "student@example.edu", "2026-BCS-001", "short", "short");
+                "student@student.qau.edu.pk", "2026-BCS-001", "short", "short");
         assertFalse(tooShort.succeeded);
         assertEquals(0, repository.createCalls);
 
         SignupController.SignupResult mismatch = signup(repository, "Test Student",
-                "student@example.edu", "2026-BCS-001", "strongpass1", "strongpass2");
+                "student@student.qau.edu.pk", "2026-BCS-001", "strongpass1", "strongpass2");
         assertFalse(mismatch.succeeded);
         assertEquals("Passwords do not match.", mismatch.message);
         assertEquals(0, repository.createCalls);
@@ -86,10 +91,10 @@ public final class SignupControllerBlackBoxTest {
         FakeUserRepository repository = new FakeUserRepository();
         repository.createResult = false;
         SignupController.SignupResult result = signup(repository, "Test Student",
-                "student@example.edu", "2026-BCS-001", "strongpass1", "strongpass1");
+                "student@student.qau.edu.pk", "2026-BCS-001", "strongpass1", "strongpass1");
 
         assertFalse(result.succeeded);
-        assertEquals("An account with this email already exists.", result.message);
+        assertEquals("An account with this email or registration number already exists.", result.message);
     }
 
     private static void hashesPassword() {
@@ -97,7 +102,7 @@ public final class SignupControllerBlackBoxTest {
         assertTrue(hashed.length() <= 50);
         assertTrue(PasswordHasher.matches("strongpass1", hashed));
         assertFalse(PasswordHasher.matches("wrongpass1", hashed));
-        assertTrue(PasswordHasher.matches("legacy-password", "legacy-password"));
+        assertFalse(PasswordHasher.matches("legacy-password", "legacy-password"));
     }
 
     private static void verifiesLegacyHash() {
@@ -111,15 +116,20 @@ public final class SignupControllerBlackBoxTest {
         SignupController controller = new SignupController(repository);
         assertTrue(controller.isInitialAdminSetupAvailable());
 
+        SignupController.SignupResult invalidEmail = controller.setupInitialAdmin("Site Admin",
+            "admin@example.edu", "STAFF-001", "strongpass1", "strongpass1");
+        assertFalse(invalidEmail.succeeded);
+        assertEquals(0, repository.adminCreateCalls);
+
         SignupController.SignupResult created = controller.setupInitialAdmin("Site Admin",
-                "admin@example.edu", "STAFF-001", "strongpass1", "strongpass1");
+            "admin@staff.qau.edu.pk", "STAFF-001", "strongpass1", "strongpass1");
         assertTrue(created.succeeded);
         assertEquals("Administrator account created. Sign in as Admin.", created.message);
         assertEquals(1, repository.adminCreateCalls);
         assertFalse(controller.isInitialAdminSetupAvailable());
 
         SignupController.SignupResult secondAttempt = controller.setupInitialAdmin("Another Admin",
-                "another@example.edu", "STAFF-002", "strongpass1", "strongpass1");
+            "another@staff.qau.edu.pk", "STAFF-002", "strongpass1", "strongpass1");
         assertFalse(secondAttempt.succeeded);
         assertEquals(1, repository.adminCreateCalls);
     }

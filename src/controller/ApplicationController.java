@@ -57,9 +57,34 @@ public class ApplicationController {
 
     public String submit(ScholarshipApplicationModel application) {
         Objects.requireNonNull(application, "application");
-        String trackingId = String.format("SCH-%04d", ThreadLocalRandom.current().nextInt(1000, 10000));
-        applicationRepository.saveSubmission(application.registrationNumber, application, trackingId);
-        return trackingId;
+        for (ApplicationFeedbackModel existing : applicationRepository.findByStudent(application.registrationNumber)) {
+            if ("Approved".equalsIgnoreCase(existing.status)) {
+                throw new IllegalStateException(
+                        "You already have an approved scholarship award ("
+                                + existing.scholarshipTitle + " - " + existing.trackingId + ").");
+            }
+            if (existing.scholarshipTitle != null
+                    && existing.scholarshipTitle.equalsIgnoreCase(application.scholarshipTitle)) {
+                throw new IllegalStateException(
+                        "You have already submitted an application for "
+                                + application.scholarshipTitle + " (" + existing.trackingId + ").");
+            }
+        }
+
+        int maxAttempts = 5;
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            String trackingId = String.format("SCH-%04d", ThreadLocalRandom.current().nextInt(1000, 10000));
+            try {
+                applicationRepository.saveSubmission(application.registrationNumber, application, trackingId);
+                return trackingId;
+            } catch (IllegalStateException exception) {
+                boolean isIntegrityCollision = exception.getCause() instanceof java.sql.SQLIntegrityConstraintViolationException;
+                if (!isIntegrityCollision || attempt == maxAttempts) {
+                    throw exception;
+                }
+            }
+        }
+        throw new IllegalStateException("Could not generate a unique tracking ID.");
     }
 
     public java.util.List<ApplicationFeedbackModel> getSubmissions(String registrationNumber) {

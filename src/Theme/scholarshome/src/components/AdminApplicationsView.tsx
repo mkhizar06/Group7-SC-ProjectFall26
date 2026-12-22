@@ -284,14 +284,16 @@ export function AdminApplicationsView({
                 )}
               </dl>
 
-              <div>
-                <h3 className="font-display text-xs font-semibold text-ink mb-1">
-                  Statement of purpose
-                </h3>
-                <p className="text-sm text-ink-secondary leading-relaxed max-h-36 overflow-y-auto pr-1 whitespace-pre-line">
-                  {selected.statementOfPurpose}
-                </p>
-              </div>
+              {selected.statementOfPurpose.trim() && (
+                <div>
+                  <h3 className="font-display text-xs font-semibold text-ink mb-1">
+                    Statement of purpose
+                  </h3>
+                  <p className="text-sm text-ink-secondary leading-relaxed max-h-36 overflow-y-auto pr-1 whitespace-pre-line">
+                    {selected.statementOfPurpose}
+                  </p>
+                </div>
+              )}
 
               <div>
                 <h3 className="font-display text-xs font-semibold text-ink mb-1.5">

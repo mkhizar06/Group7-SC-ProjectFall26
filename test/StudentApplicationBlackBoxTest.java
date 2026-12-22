@@ -1,10 +1,17 @@
 import controller.ApplicationController;
 import model.ApplicationFeedbackModel;
 import model.ScholarshipApplicationModel;
+import model.SubmittedDocument;
 import repository.EmailDomainRepository;
+import repository.ApplicationDocumentStorage;
 import repository.ScholarshipApplicationDraftRepository;
 import repository.ScholarshipApplicationRepository;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -18,6 +25,8 @@ public final class StudentApplicationBlackBoxTest {
     public static void main(String[] args) {
         run("email, phone, and CGPA rules", StudentApplicationBlackBoxTest::validatesApplicationInputs);
         run("application email domain lookup", StudentApplicationBlackBoxTest::checksEmailDomain);
+        run("uploaded documents are copied for reviewer access",
+            StudentApplicationBlackBoxTest::storesUploadedDocument);
         run("draft save, load, and delete", StudentApplicationBlackBoxTest::managesDraftLifecycle);
         run("submission returns tracking ID and persists details",
                 StudentApplicationBlackBoxTest::submitsApplication);
@@ -43,6 +52,44 @@ public final class StudentApplicationBlackBoxTest {
         assertTrue(controller.emailDomainExists("example.edu"));
         assertFalse(controller.emailDomainExists("missing.invalid"));
         assertEquals(2, domains.lookups);
+    }
+
+    private static void storesUploadedDocument() {
+        String previousUploadDirectory = System.getProperty("APP_UPLOAD_DIR");
+        Path testDirectory = null;
+        try {
+            testDirectory = Files.createTempDirectory("scholarship-document-test");
+            Path uploadDirectory = testDirectory.resolve("uploads");
+            Path source = testDirectory.resolve("transcript.pdf");
+            byte[] contents = "sample attachment".getBytes(StandardCharsets.UTF_8);
+            Files.write(source, contents);
+            System.setProperty("APP_UPLOAD_DIR", uploadDirectory.toString());
+
+            SubmittedDocument document = ApplicationDocumentStorage.store(source.toFile(), "REG-42");
+            Path storedFile = Paths.get(document.storedPath);
+            assertEquals("transcript.pdf", document.name);
+            assertTrue(Files.isRegularFile(storedFile));
+            assertTrue(java.util.Arrays.equals(contents, Files.readAllBytes(storedFile)));
+        } catch (IOException exception) {
+            throw new AssertionError("Could not test uploaded document storage.", exception);
+        } finally {
+            if (previousUploadDirectory == null) {
+                System.clearProperty("APP_UPLOAD_DIR");
+            } else {
+                System.setProperty("APP_UPLOAD_DIR", previousUploadDirectory);
+            }
+            if (testDirectory != null) deleteTestDirectory(testDirectory);
+        }
+    }
+
+    private static void deleteTestDirectory(Path directory) {
+        try (java.util.stream.Stream<Path> paths = Files.walk(directory)) {
+            for (Path path : paths.sorted(java.util.Comparator.reverseOrder()).toArray(Path[]::new)) {
+                Files.deleteIfExists(path);
+            }
+        } catch (IOException exception) {
+            throw new AssertionError("Could not clean up uploaded document test files.", exception);
+        }
     }
 
     private static void managesDraftLifecycle() {
@@ -93,7 +140,7 @@ public final class StudentApplicationBlackBoxTest {
     private static ScholarshipApplicationModel application() {
         return new ScholarshipApplicationModel("Test Student", "REG-42", "student@example.edu",
                 "03001234567", "3.5", "Need", "Need Scholarship", "Below PKR 60,000",
-                "My statement", List.of("transcript.pdf"));
+                "My statement", List.of(new SubmittedDocument("transcript.pdf", "")));
     }
 
     private static void run(String name, Runnable test) {

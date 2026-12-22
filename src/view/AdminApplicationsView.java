@@ -3,13 +3,17 @@ package view;
 import Theme.Theme;
 import controller.AdminManagementController;
 import model.AdminApplicationModel;
+import model.SubmittedDocument;
+import repository.ApplicationDocumentStorage;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.DefaultListModel;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
@@ -18,9 +22,10 @@ import javax.swing.JTextArea;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.GridLayout;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -44,7 +49,11 @@ public final class AdminApplicationsView extends JPanel {
     private final JLabel contactSummary = new JLabel(" ");
     private final JLabel academicSummary = new JLabel(" ");
     private final JTextArea statement = new JTextArea();
-    private final JTextArea documentNames = new JTextArea();
+    private final JScrollPane statementScroll = new JScrollPane(statement);
+    private final JPanel narrative = new JPanel(new BorderLayout(0, 8));
+    private final DefaultListModel<SubmittedDocument> documentsModel = new DefaultListModel<>();
+    private final JList<SubmittedDocument> documentsList = new JList<>(documentsModel);
+    private final JButton openAttachmentButton = new JButton("Open selected file");
     private final JComboBox<String> decision = new JComboBox<>(
             new String[]{"Submitted", "Under Review", "Shortlisted", "Approved", "Rejected"});
     private final JTextArea feedback = new JTextArea(4, 24);
@@ -137,7 +146,6 @@ public final class AdminApplicationsView extends JPanel {
         top.add(Box.createVerticalStrut(3));
         top.add(academicSummary);
 
-        JPanel narrative = new JPanel(new GridLayout(2, 1, 0, 8));
         narrative.setBackground(Theme.WHITE);
         statement.setEditable(false);
         statement.setLineWrap(true);
@@ -147,16 +155,27 @@ public final class AdminApplicationsView extends JPanel {
         statement.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createTitledBorder("Statement of purpose"),
                 BorderFactory.createEmptyBorder(3, 5, 3, 5)));
-        documentNames.setEditable(false);
-        documentNames.setLineWrap(true);
-        documentNames.setWrapStyleWord(true);
-        documentNames.setFont(Theme.SMALL);
-        documentNames.setForeground(Theme.TEXT_SECONDARY);
-        documentNames.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createTitledBorder("Submitted documents"),
-                BorderFactory.createEmptyBorder(3, 5, 3, 5)));
-        narrative.add(new JScrollPane(statement));
-        narrative.add(new JScrollPane(documentNames));
+        statementScroll.setPreferredSize(new Dimension(0, 110));
+        statementScroll.setVisible(false);
+        documentsList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        documentsList.setFont(Theme.SMALL);
+        Theme.styleInput(documentsList);
+        openAttachmentButton.setEnabled(false);
+        Theme.styleQuietButton(openAttachmentButton);
+        openAttachmentButton.addActionListener(event -> openSelectedAttachment());
+        documentsList.addListSelectionListener(event -> {
+            SubmittedDocument document = documentsList.getSelectedValue();
+            openAttachmentButton.setEnabled(document != null && !document.storedPath.isEmpty());
+        });
+        JPanel attachments = new JPanel(new BorderLayout(0, 6));
+        attachments.setBackground(Theme.WHITE);
+        attachments.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createTitledBorder("Submitted documents"),
+            BorderFactory.createEmptyBorder(3, 5, 3, 5)));
+        attachments.add(new JScrollPane(documentsList), BorderLayout.CENTER);
+        attachments.add(openAttachmentButton, BorderLayout.SOUTH);
+        narrative.add(statementScroll, BorderLayout.NORTH);
+        narrative.add(attachments, BorderLayout.CENTER);
 
         JPanel review = new JPanel();
         review.setLayout(new BoxLayout(review, BoxLayout.Y_AXIS));
@@ -232,9 +251,15 @@ public final class AdminApplicationsView extends JPanel {
         academicSummary.setText("Reg. " + selected.registrationNumber + "  ·  CGPA "
                 + selected.cgpa + (selected.incomeRange.isEmpty()
                         ? "" : "  ·  Income " + selected.incomeRange));
-        statement.setText(selected.statementOfPurpose);
-        documentNames.setText(selected.documents.isEmpty()
-                ? "No documents were attached." : String.join("\n", selected.documents));
+        String statementText = selected.statementOfPurpose == null
+                ? "" : selected.statementOfPurpose.trim();
+        statement.setText(statementText);
+        statementScroll.setVisible(!statementText.isEmpty());
+        narrative.revalidate();
+        narrative.repaint();
+        documentsModel.clear();
+        for (SubmittedDocument document : selected.documents) documentsModel.addElement(document);
+        openAttachmentButton.setEnabled(false);
         decision.setSelectedItem(selected.status);
         feedback.setText(selected.feedback);
         message.setText(" ");
@@ -247,7 +272,11 @@ public final class AdminApplicationsView extends JPanel {
         contactSummary.setText(" ");
         academicSummary.setText(" ");
         statement.setText("");
-        documentNames.setText("");
+        statementScroll.setVisible(false);
+        narrative.revalidate();
+        narrative.repaint();
+        documentsModel.clear();
+        openAttachmentButton.setEnabled(false);
         feedback.setText("");
     }
 
@@ -264,6 +293,15 @@ public final class AdminApplicationsView extends JPanel {
         } catch (IllegalArgumentException | IllegalStateException exception) {
             message.setForeground(Theme.ERROR);
             message.setText(exception.getMessage());
+        }
+    }
+
+    private void openSelectedAttachment() {
+        try {
+            ApplicationDocumentStorage.open(documentsList.getSelectedValue());
+        } catch (IOException exception) {
+            javax.swing.JOptionPane.showMessageDialog(this, exception.getMessage(),
+                    "Unable to open attachment", javax.swing.JOptionPane.ERROR_MESSAGE);
         }
     }
 

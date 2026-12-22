@@ -487,8 +487,10 @@ public class LoginView extends JPanel {
 
     private static final class RoleOptionsPanel extends JPanel {
         private RoleOptionsPanel() {
-            super(new GridLayout(1, 2, 2, 0));
+            super(new GridLayout(1, 2, 4, 0));
             setOpaque(false);
+            setPreferredSize(new Dimension(240, 36));
+            setMaximumSize(new Dimension(260, 36));
         }
 
         @Override
@@ -497,7 +499,9 @@ public class LoginView extends JPanel {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
                     RenderingHints.VALUE_ANTIALIAS_ON);
             g.setColor(Theme.SUBTLE);
-            g.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+            g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
+            g.setColor(Theme.BORDER);
+            g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
             g.dispose();
             super.paintComponent(graphics);
         }
@@ -511,7 +515,7 @@ public class LoginView extends JPanel {
             setOpaque(false);
             setContentAreaFilled(false);
             setFocusPainted(false);
-            setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
+            setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         }
 
@@ -522,7 +526,9 @@ public class LoginView extends JPanel {
                     RenderingHints.VALUE_ANTIALIAS_ON);
             if (isSelected()) {
                 g.setColor(Theme.SELECTED);
-                g.fillRoundRect(0, 0, getWidth(), getHeight(), 6, 6);
+                g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
+                g.setColor(Theme.PRIMARY);
+                g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
             }
             g.dispose();
             super.paintComponent(graphics);
