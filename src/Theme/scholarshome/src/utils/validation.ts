@@ -80,6 +80,12 @@ export function isValidEmailSyntax(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed);
 }
 
+export function isValidUniversityEmail(email: string): boolean {
+  const trimmed = email.trim();
+  return isValidEmailSyntax(trimmed)
+    && /^[^\s@]+@(?:[A-Z0-9-]+\.)+qau\.edu\.pk$/i.test(trimmed);
+}
+
 const KNOWN_VALID_TLDS = new Set([
   'pk',
   'edu',

@@ -44,8 +44,8 @@ public class ScholarshipApplicationRepository {
             }
             if (applications.isEmpty()) return new ArrayList<>();
 
-            Map<Long, List<String>> documents = new LinkedHashMap<>();
-            String documentSql = "SELECT application_id, document_name FROM application_document "
+            Map<Long, List<model.SubmittedDocument>> documents = new LinkedHashMap<>();
+            String documentSql = "SELECT application_id, document_name, stored_path FROM application_document "
                     + "ORDER BY document_id";
             try (Statement documentStatement = connection.createStatement();
                  ResultSet documentResults = documentStatement.executeQuery(documentSql)) {
@@ -53,7 +53,9 @@ public class ScholarshipApplicationRepository {
                     long applicationId = documentResults.getLong("application_id");
                     if (applications.containsKey(applicationId)) {
                         documents.computeIfAbsent(applicationId, ignored -> new ArrayList<>())
-                                .add(documentResults.getString("document_name"));
+                            .add(new model.SubmittedDocument(
+                                documentResults.getString("document_name"),
+                                documentResults.getString("stored_path")));
                     }
                 }
             }
@@ -78,8 +80,8 @@ public class ScholarshipApplicationRepository {
                 + "(tracking_id, registration_number, applicant_name, email, phone_number, cgpa, "
                 + "category, scholarship_title, income_range, statement_of_purpose, status, feedback) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Submitted', '')";
-        String insertDocument = "INSERT INTO application_document (application_id, document_name) "
-                + "VALUES (?, ?)";
+        String insertDocument = "INSERT INTO application_document "
+            + "(application_id, document_name, stored_path) VALUES (?, ?, ?)";
 
         try (Connection connection = DatabaseConnection.open()) {
             connection.setAutoCommit(false);
@@ -104,9 +106,10 @@ public class ScholarshipApplicationRepository {
                 }
 
                 try (PreparedStatement documentStatement = connection.prepareStatement(insertDocument)) {
-                    for (String documentName : application.documentNames) {
+                    for (model.SubmittedDocument document : application.documents) {
                         documentStatement.setLong(1, applicationId);
-                        documentStatement.setString(2, documentName);
+                        documentStatement.setString(2, document.name);
+                        documentStatement.setString(3, document.storedPath);
                         documentStatement.addBatch();
                     }
                     documentStatement.executeBatch();
@@ -174,6 +177,8 @@ public class ScholarshipApplicationRepository {
     }
 
     private static IllegalStateException databaseError(String message, SQLException cause) {
+        System.err.println(message + " SQLState=" + cause.getSQLState()
+                + " ErrorCode=" + cause.getErrorCode() + " Message=" + cause.getMessage());
         return new IllegalStateException(message + " Check the MySQL connection and database schema.", cause);
     }
 }

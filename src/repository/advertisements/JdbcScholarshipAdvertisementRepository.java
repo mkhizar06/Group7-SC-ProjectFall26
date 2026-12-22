@@ -1,6 +1,6 @@
 package repository.advertisements;
 
-import database.DatabaseConnection;
+import repository.DatabaseConnection;
 import repository.DatabaseAccessException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -16,14 +16,14 @@ public class JdbcScholarshipAdvertisementRepository
         implements ScholarshipAdvertisementRepository {
     private static final String SELECT_COLUMNS =
         "scholarship_id AS advertisement_id, title, category, program, description, opening_date, "
-            + "deadline AS application_deadline, (status = 'ACTIVE') AS is_published";
+            + "deadline AS application_deadline";
 
     /** Model persistence read: loads database rows and maps them to advertisement Models. */
     @Override
     public List<ScholarshipAdvertisementModel> findAll() {
         String sql = "SELECT " + SELECT_COLUMNS + " FROM scholarship ORDER BY scholarship_id";
         List<ScholarshipAdvertisementModel> advertisements = new ArrayList<>();
-        try (Connection connection = DatabaseConnection.getConnection();
+        try (Connection connection = DatabaseConnection.open();
              PreparedStatement statement = connection.prepareStatement(sql);
              ResultSet results = statement.executeQuery()) {
             while (results.next()) {
@@ -42,7 +42,7 @@ public class JdbcScholarshipAdvertisementRepository
             return false;
         }
         String sql = "SELECT 1 FROM scholarship WHERE scholarship_id = ?";
-        try (Connection connection = DatabaseConnection.getConnection();
+        try (Connection connection = DatabaseConnection.open();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, advertisement.getDatabaseId());
             try (ResultSet results = statement.executeQuery()) {
@@ -73,7 +73,7 @@ public class JdbcScholarshipAdvertisementRepository
             return false;
         }
         String sql = "DELETE FROM scholarship WHERE scholarship_id = ?";
-        try (Connection connection = DatabaseConnection.getConnection();
+        try (Connection connection = DatabaseConnection.open();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, advertisement.getDatabaseId());
             return statement.executeUpdate() == 1;
@@ -85,9 +85,9 @@ public class JdbcScholarshipAdvertisementRepository
     /** Model persistence check: confirms one insert and a generated database ID before returning success. */
     private void insert(ScholarshipAdvertisementModel advertisement) {
         String sql = "INSERT INTO scholarship "
-            + "(title, category, program, description, opening_date, deadline, status) "
-            + "VALUES (?, ?, ?, ?, ?, ?, ?)";
-        try (Connection connection = DatabaseConnection.getConnection();
+            + "(title, category, program, description, opening_date, deadline) "
+            + "VALUES (?, ?, ?, ?, ?, ?)";
+        try (Connection connection = DatabaseConnection.open();
              PreparedStatement statement =
                  connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             bindAdvertisement(statement, advertisement);
@@ -114,13 +114,15 @@ public class JdbcScholarshipAdvertisementRepository
     /** Model persistence write: updates all stored fields for an existing advertisement row. */
     private void update(ScholarshipAdvertisementModel advertisement) {
         String sql = "UPDATE scholarship SET title = ?, category = ?, program = ?, "
-            + "description = ?, opening_date = ?, deadline = ?, status = ? "
+            + "description = ?, opening_date = ?, deadline = ? "
             + "WHERE scholarship_id = ?";
-        try (Connection connection = DatabaseConnection.getConnection();
+        try (Connection connection = DatabaseConnection.open();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             bindAdvertisement(statement, advertisement);
-            statement.setLong(8, advertisement.getDatabaseId());
-            statement.executeUpdate();
+            statement.setLong(7, advertisement.getDatabaseId());
+            if (statement.executeUpdate() == 0) {
+                throw new DatabaseAccessException("The scholarship advertisement was not found.");
+            }
         } catch (SQLException exception) {
             throw new DatabaseAccessException("Could not update the scholarship advertisement.", exception);
         }
@@ -135,22 +137,25 @@ public class JdbcScholarshipAdvertisementRepository
         statement.setString(2, advertisement.getCategory());
         statement.setString(3, advertisement.getProgram());
         statement.setString(4, advertisement.getDescription());
-        statement.setDate(5, java.sql.Date.valueOf(advertisement.getOpeningDate()));
-        statement.setDate(6, java.sql.Date.valueOf(advertisement.getApplicationDeadline()));
-        statement.setString(7, advertisement.isPublished() ? "ACTIVE" : "UNPUBLISHED");
+        statement.setDate(5, advertisement.getOpeningDate() == null ? null
+                : java.sql.Date.valueOf(advertisement.getOpeningDate()));
+        statement.setDate(6, advertisement.getApplicationDeadline() == null ? null
+                : java.sql.Date.valueOf(advertisement.getApplicationDeadline()));
     }
 
     /** JDBC mapper: converts the current result-set row into an advertisement Model. */
     private ScholarshipAdvertisementModel mapAdvertisement(ResultSet results) throws SQLException {
+        java.sql.Date openingDate = results.getDate("opening_date");
+        java.sql.Date deadline = results.getDate("application_deadline");
         return new ScholarshipAdvertisementModel(
             results.getLong("advertisement_id"),
             results.getString("title"),
             results.getString("category"),
             results.getString("program"),
             results.getString("description"),
-            results.getDate("opening_date").toLocalDate(),
-            results.getDate("application_deadline").toLocalDate(),
-            results.getBoolean("is_published")
+            openingDate == null ? null : openingDate.toLocalDate(),
+            deadline == null ? null : deadline.toLocalDate(),
+            true
         );
     }
 }

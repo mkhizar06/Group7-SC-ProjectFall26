@@ -55,8 +55,8 @@ public class UserRepository {
             }
         } catch (SQLException exception) {
             throw new IllegalStateException(
-                    "Unable to connect to the login database. Check MySQL and LOGIN_DB_URL, "
-                            + "LOGIN_DB_USER, and LOGIN_DB_PASSWORD.",
+                    "Unable to connect to the login database. Check MySQL and APP_DB_URL, "
+                            + "APP_DB_USER, and APP_DB_PASSWORD.",
                     exception);
         }
     }

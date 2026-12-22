@@ -29,7 +29,7 @@ INSERT INTO `scholarship`
 SELECT
     'Graduate Research Support Award', 'Merit', 'MS/MPhil',
     'Support for graduate students developing a research project.',
-    '2026-12-19', '2027-04-30'
+    '2026-12-19', '2027-02-02'
 FROM DUAL
 WHERE NOT EXISTS (
     SELECT 1 FROM `scholarship`

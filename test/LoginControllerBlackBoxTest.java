@@ -15,6 +15,7 @@ public final class LoginControllerBlackBoxTest {
     public static void main(String[] args) {
         run("missing credentials are rejected", LoginControllerBlackBoxTest::rejectsMissingCredentials);
         run("malformed email is rejected", LoginControllerBlackBoxTest::rejectsMalformedEmail);
+        run("email must use a university subdomain", LoginControllerBlackBoxTest::rejectsNonUniversityEmail);
         run("unknown account is rejected", LoginControllerBlackBoxTest::rejectsUnknownAccount);
         run("password and role must both match", LoginControllerBlackBoxTest::checksPasswordAndRole);
         run("valid login normalizes email", LoginControllerBlackBoxTest::acceptsNormalizedEmail);
@@ -33,7 +34,7 @@ public final class LoginControllerBlackBoxTest {
 
     private static void rejectsMissingCredentials() {
         FakeUserRepository repository = new FakeUserRepository();
-        repository.add("student@example.edu", "Student", "secret");
+        repository.add("student@student.qau.edu.pk", "Student", "secret");
         LoginController controller = new LoginController(repository);
 
         LoginController.LoginResult result = controller.login(" ", "secret", "Student");
@@ -41,7 +42,7 @@ public final class LoginControllerBlackBoxTest {
         assertEquals("Please enter your email and password", result.message);
         assertEquals(0, repository.lookups);
 
-        result = controller.login("student@example.edu", "", "Student");
+        result = controller.login("student@student.qau.edu.pk", "", "Student");
         assertFalse(result.succeeded());
         assertEquals("Please enter your email and password", result.message);
         assertEquals(0, repository.lookups);
@@ -53,13 +54,26 @@ public final class LoginControllerBlackBoxTest {
                 .login("student-at-example", "secret", "Student");
 
         assertFalse(result.succeeded());
-        assertEquals("Please enter a valid email address", result.message);
+        assertEquals("Use a university email ending in .qau.edu.pk", result.message);
         assertEquals(0, repository.lookups);
+    }
+
+    private static void rejectsNonUniversityEmail() {
+        FakeUserRepository repository = new FakeUserRepository();
+        LoginController.LoginResult result = new LoginController(repository)
+            .login("student@example.edu", "secret", "Student");
+
+        assertFalse(result.succeeded());
+        assertEquals("Use a university email ending in .qau.edu.pk", result.message);
+        assertEquals(0, repository.lookups);
+        assertTrue(LoginController.isValidEmail("student@student.qau.edu.pk"));
+        assertTrue(LoginController.isValidEmail("staff.member@division.staff.qau.edu.pk"));
+        assertFalse(LoginController.isValidEmail("student@qau.edu.pk"));
     }
 
     private static void rejectsUnknownAccount() {
         LoginController.LoginResult result = new LoginController(new FakeUserRepository())
-                .login("missing@example.edu", "secret", "Student");
+                .login("missing@student.qau.edu.pk", "secret", "Student");
 
         assertFalse(result.succeeded());
         assertEquals("Invalid credentials. Attempts left: 2", result.message);
@@ -68,46 +82,46 @@ public final class LoginControllerBlackBoxTest {
 
     private static void checksPasswordAndRole() {
         FakeUserRepository repository = new FakeUserRepository();
-        repository.add("student@example.edu", "Student", "secret");
+        repository.add("student@student.qau.edu.pk", "Student", "secret");
         LoginController controller = new LoginController(repository);
 
         LoginController.LoginResult wrongPassword = controller.login(
-                "student@example.edu", "incorrect", "Student");
+                "student@student.qau.edu.pk", "incorrect", "Student");
         assertEquals("Invalid credentials. Attempts left: 2", wrongPassword.message);
 
         LoginController.LoginResult wrongRole = controller.login(
-                "student@example.edu", "secret", "Admin");
+                "student@student.qau.edu.pk", "secret", "Admin");
         assertEquals("Invalid credentials. Attempts left: 1", wrongRole.message);
     }
 
     private static void acceptsNormalizedEmail() {
         FakeUserRepository repository = new FakeUserRepository();
-        repository.add("student@example.edu", "Student", "secret");
+        repository.add("student@student.qau.edu.pk", "Student", "secret");
         LoginController.LoginResult result = new LoginController(repository)
-                .login("  STUDENT@EXAMPLE.EDU  ", "secret", "Student");
+                .login("  STUDENT@STUDENT.QAU.EDU.PK  ", "secret", "Student");
 
         assertTrue(result.succeeded());
-        assertEquals("student@example.edu", result.user.email);
+        assertEquals("student@student.qau.edu.pk", result.user.email);
         assertEquals(" ", result.message);
         assertFalse(result.locked);
     }
 
     private static void locksAfterThreeFailures() {
         FakeUserRepository repository = new FakeUserRepository();
-        repository.add("student@example.edu", "Student", "secret");
+        repository.add("student@student.qau.edu.pk", "Student", "secret");
         LoginController controller = new LoginController(repository);
 
         assertEquals("Invalid credentials. Attempts left: 2",
-                controller.login("student@example.edu", "wrong", "Student").message);
+                controller.login("student@student.qau.edu.pk", "wrong", "Student").message);
         assertEquals("Invalid credentials. Attempts left: 1",
-                controller.login("student@example.edu", "wrong", "Student").message);
+                controller.login("student@student.qau.edu.pk", "wrong", "Student").message);
         LoginController.LoginResult thirdFailure = controller.login(
-                "student@example.edu", "wrong", "Student");
+                "student@student.qau.edu.pk", "wrong", "Student");
         assertEquals("Invalid credentials. Attempts left: 0", thirdFailure.message);
         assertTrue(thirdFailure.locked);
 
         LoginController.LoginResult afterLock = controller.login(
-                "student@example.edu", "secret", "Student");
+                "student@student.qau.edu.pk", "secret", "Student");
         assertEquals("Too many failed attempts. Restart the application.", afterLock.message);
         assertTrue(afterLock.locked);
         assertEquals(3, repository.lookups);
@@ -115,15 +129,15 @@ public final class LoginControllerBlackBoxTest {
 
     private static void successResetsFailedAttempts() {
         FakeUserRepository repository = new FakeUserRepository();
-        repository.add("student@example.edu", "Student", "secret");
+        repository.add("student@student.qau.edu.pk", "Student", "secret");
         LoginController controller = new LoginController(repository);
 
-        controller.login("student@example.edu", "wrong", "Student");
-        controller.login("student@example.edu", "wrong", "Student");
-        assertTrue(controller.login("student@example.edu", "secret", "Student").succeeded());
+        controller.login("student@student.qau.edu.pk", "wrong", "Student");
+        controller.login("student@student.qau.edu.pk", "wrong", "Student");
+        assertTrue(controller.login("student@student.qau.edu.pk", "secret", "Student").succeeded());
 
         LoginController.LoginResult nextFailure = controller.login(
-                "student@example.edu", "wrong", "Student");
+                "student@student.qau.edu.pk", "wrong", "Student");
         assertEquals("Invalid credentials. Attempts left: 2", nextFailure.message);
     }
 
@@ -133,13 +147,13 @@ public final class LoginControllerBlackBoxTest {
         LoginController controller = new LoginController(repository);
 
         LoginController.LoginResult unavailable = controller.login(
-                "student@example.edu", "secret", "Student");
+                "student@student.qau.edu.pk", "secret", "Student");
         assertEquals("database unavailable", unavailable.message);
         assertFalse(unavailable.succeeded());
 
         repository.failure = null;
         LoginController.LoginResult nextFailure = controller.login(
-                "student@example.edu", "wrong", "Student");
+                "student@student.qau.edu.pk", "wrong", "Student");
         assertEquals("Invalid credentials. Attempts left: 2", nextFailure.message);
     }
 
@@ -188,7 +202,7 @@ public final class LoginControllerBlackBoxTest {
 
         private void add(String email, String role, String password) {
             UserModel user = new UserModel(email, role, "Test Student", "TEST-001");
-            accounts.put(email, new UserAccountModel(user, password));
+            accounts.put(email, new UserAccountModel(user, model.PasswordHasher.hash(password)));
         }
 
         @Override

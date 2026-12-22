@@ -28,7 +28,7 @@ public final class PasswordHasher {
 
     public static boolean matches(String candidate, String storedPassword) {
         if (candidate == null || storedPassword == null) return false;
-        if (!storedPassword.startsWith(PREFIX)) return storedPassword.equals(candidate);
+        if (!storedPassword.startsWith(PREFIX)) return false;
 
         String[] parts = storedPassword.split("\\$", -1);
         if (parts.length != 3 || !"v1".equals(parts[0])) return false;

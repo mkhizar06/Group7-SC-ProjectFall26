@@ -27,7 +27,8 @@ public class SignupController {
 
         try {
             if (!userRepository.createStudent(name, email, password, registrationNumber)) {
-                return SignupResult.failure("An account with this email already exists.");
+                return SignupResult.failure(
+                        "An account with this email or registration number already exists.");
             }
             return SignupResult.success("Account created. You can now log in.");
         } catch (IllegalStateException exception) {
@@ -66,7 +67,7 @@ public class SignupController {
         }
         if (email.isEmpty()) return "Please enter your email address.";
         if (email.length() > MAX_EMAIL_LENGTH || !LoginController.isValidEmail(email)) {
-            return "Please enter a valid email address (maximum 50 characters).";
+            return "Use a university email ending in .qau.edu.pk (maximum 50 characters).";
         }
         if (registrationNumber.isEmpty()) return "Please enter your registration number or staff ID.";
         if (registrationNumber.length() > MAX_REGISTRATION_LENGTH

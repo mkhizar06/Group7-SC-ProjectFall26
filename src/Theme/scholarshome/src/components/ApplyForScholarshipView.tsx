@@ -17,7 +17,6 @@ import {
   UserAccount,
 } from '../types';
 import {
-  ELIGIBILITY_TEXT,
   INCOME_RANGES,
   SINGLE_AWARD_NOTE,
   formatDate,
@@ -32,15 +31,9 @@ import {
   verifyEmailDomainAsync,
 } from '../utils/validation';
 
-const CANONICAL_TITLES: Record<ScholarshipCategory, string[]> = {
-  Need: ['Need Based Financial Aid', 'Zakat Fund Scholarship'],
-  Merit: ['Rector Merit Scholarship (BS)', 'MS Research Excellence (MS)'],
-};
-
 type EmailCheckState = 'idle' | 'checking' | 'verified' | 'error';
 
 interface FieldErrors {
-  category?: string;
   scholarshipTitle?: string;
   applicantName?: string;
   registrationNumber?: string;
@@ -48,7 +41,6 @@ interface FieldErrors {
   phoneNumber?: string;
   cgpa?: string;
   incomeRange?: string;
-  statementOfPurpose?: string;
   documents?: string;
 }
 
@@ -100,7 +92,7 @@ export function ApplyForScholarshipView({
           getScholarshipWindow(s.openingDate, s.deadline) !== 'closed'
       )
       .map((s) => s.title);
-    const merged = [...CANONICAL_TITLES[cat], ...openFromCatalog];
+    const merged = [...openFromCatalog];
     if (extraTitle && !merged.includes(extraTitle)) {
       merged.unshift(extraTitle);
     }
@@ -108,8 +100,8 @@ export function ApplyForScholarshipView({
   };
 
   const initialTitle = shouldRestoreDraft
-    ? savedDraft!.scholarshipTitle || getOptionsForCategory(initialCategory)[0]
-    : prefill?.scholarshipTitle ?? getOptionsForCategory(initialCategory)[0];
+    ? savedDraft!.scholarshipTitle || getOptionsForCategory(initialCategory)[0] || ''
+    : prefill?.scholarshipTitle ?? getOptionsForCategory(initialCategory)[0] ?? '';
 
   const [category, setCategory] = useState<ScholarshipCategory>(initialCategory);
   const [scholarshipTitle, setScholarshipTitle] = useState<string>(initialTitle);
@@ -126,9 +118,6 @@ export function ApplyForScholarshipView({
   const [cgpa, setCgpa] = useState<string>(shouldRestoreDraft ? savedDraft!.cgpa : '');
   const [incomeRange, setIncomeRange] = useState<string>(
     shouldRestoreDraft ? savedDraft!.incomeRange : ''
-  );
-  const [statementOfPurpose, setStatementOfPurpose] = useState<string>(
-    shouldRestoreDraft ? savedDraft!.statementOfPurpose : ''
   );
   const [documents, setDocuments] = useState<SubmittedDocument[]>(
     shouldRestoreDraft ? savedDraft!.documents : []
@@ -157,7 +146,6 @@ export function ApplyForScholarshipView({
   const phoneRef = useRef<HTMLInputElement>(null);
   const cgpaRef = useRef<HTMLInputElement>(null);
   const incomeRef = useRef<HTMLSelectElement>(null);
-  const statementRef = useRef<HTMLTextAreaElement>(null);
 
   const approvedAward = studentApplications.find((a) => a.status === 'Approved');
   const alreadySubmittedForTitle = studentApplications.find(
@@ -165,16 +153,22 @@ export function ApplyForScholarshipView({
   );
 
   const scholarshipOptions = useMemo(() => {
-    const extraTitle =
-      prefill && prefill.category === category
-        ? prefill.scholarshipTitle
-        : savedDraft && savedDraft.category === category
-          ? savedDraft.scholarshipTitle
-          : undefined;
-    return getOptionsForCategory(category, extraTitle);
+    const needExtraTitle = prefill?.category === 'Need'
+      ? prefill.scholarshipTitle
+      : savedDraft?.category === 'Need'
+        ? savedDraft.scholarshipTitle
+        : undefined;
+    const meritExtraTitle = prefill?.category === 'Merit'
+      ? prefill.scholarshipTitle
+      : savedDraft?.category === 'Merit'
+        ? savedDraft.scholarshipTitle
+        : undefined;
+    return Array.from(new Set([
+      ...getOptionsForCategory('Need', needExtraTitle),
+      ...getOptionsForCategory('Merit', meritExtraTitle),
+    ]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    category,
     scholarships,
     prefill?.category,
     prefill?.scholarshipTitle,
@@ -186,6 +180,14 @@ export function ApplyForScholarshipView({
     () => scholarships.find((s) => s.title === scholarshipTitle) ?? null,
     [scholarships, scholarshipTitle]
   );
+
+  const getCategoryForTitle = (title: string): ScholarshipCategory => {
+    const matched = scholarships.find((scholarship) => scholarship.title === title);
+    if (matched) return matched.category;
+    if (prefill?.scholarshipTitle === title) return prefill.category;
+    if (savedDraft?.scholarshipTitle === title) return savedDraft.category;
+    return category;
+  };
 
   // Sync if prefill arrives while mounted
   useEffect(() => {
@@ -202,14 +204,13 @@ export function ApplyForScholarshipView({
 
   const applyDraftToState = (draft: ScholarshipDraft) => {
     setCategory(draft.category);
-    setScholarshipTitle(draft.scholarshipTitle || getOptionsForCategory(draft.category)[0]);
+    setScholarshipTitle(draft.scholarshipTitle || getOptionsForCategory(draft.category)[0] || '');
     setApplicantName(user.fullName);
     setRegistrationNumber(user.registrationNumber);
     setEmail(draft.email);
     setPhoneNumber(draft.phoneNumber);
     setCgpa(draft.cgpa);
     setIncomeRange(draft.incomeRange);
-    setStatementOfPurpose(draft.statementOfPurpose);
     setDocuments(draft.documents);
     setIsDirty(true);
     setErrors({});
@@ -273,7 +274,7 @@ export function ApplyForScholarshipView({
     category,
     scholarshipTitle,
     incomeRange: category === 'Need' ? incomeRange : '',
-    statementOfPurpose: statementOfPurpose.trim(),
+    statementOfPurpose: '',
     documents,
     updatedAt: new Date().toISOString(),
   });
@@ -299,26 +300,12 @@ export function ApplyForScholarshipView({
     phoneNumber,
     cgpa,
     incomeRange,
-    statementOfPurpose,
     documents,
     submittedRecord,
   ]);
 
   const markDirty = () => {
     if (!isDirty) setIsDirty(true);
-  };
-
-  const handleCategoryChange = (next: ScholarshipCategory) => {
-    setCategory(next);
-    const nextOptions = getOptionsForCategory(next);
-    setScholarshipTitle(nextOptions[0] ?? '');
-    setErrors((prev) => ({
-      ...prev,
-      category: undefined,
-      scholarshipTitle: undefined,
-      incomeRange: next === 'Merit' ? undefined : prev.incomeRange,
-    }));
-    markDirty();
   };
 
   const processFiles = (fileList: FileList | null) => {
@@ -393,7 +380,6 @@ export function ApplyForScholarshipView({
     setPhoneNumber('');
     setCgpa('');
     setIncomeRange('');
-    setStatementOfPurpose('');
     setDocuments([]);
     setErrors({});
     setDraftStatus('Draft discarded.');
@@ -416,7 +402,6 @@ export function ApplyForScholarshipView({
       if (!firstInvalid && el) firstInvalid = el;
     };
 
-    if (!category) nextErrors.category = 'Select a category.';
     if (!scholarshipTitle) nextErrors.scholarshipTitle = 'Select a scholarship.';
     if (!applicantName.trim()) nextErrors.applicantName = 'Name is required.';
     if (!registrationNumber.trim()) {
@@ -454,11 +439,6 @@ export function ApplyForScholarshipView({
       setFirst(incomeRef.current);
     }
 
-    if (!statementOfPurpose.trim()) {
-      nextErrors.statementOfPurpose = 'Statement of purpose is required.';
-      setFirst(statementRef.current);
-    }
-
     if (documents.length === 0) {
       nextErrors.documents = 'Upload at least one supported document.';
     }
@@ -479,7 +459,7 @@ export function ApplyForScholarshipView({
       category,
       scholarshipTitle,
       incomeRange: category === 'Need' ? incomeRange : '',
-      statementOfPurpose: statementOfPurpose.trim(),
+      statementOfPurpose: '',
       documents,
     });
 
@@ -499,10 +479,6 @@ export function ApplyForScholarshipView({
     }
   };
 
-  const wordCount = statementOfPurpose.trim()
-    ? statementOfPurpose.trim().split(/\s+/).length
-    : 0;
-
   const cgpaNumeric = isValidCgpa(cgpa) ? Number(cgpa.trim()) : null;
   const cgpaBelowMerit =
     category === 'Merit' && cgpaNumeric !== null && cgpaNumeric < 3.5;
@@ -520,7 +496,6 @@ export function ApplyForScholarshipView({
     ...(category === 'Need'
       ? [{ label: 'Monthly family income', done: Boolean(incomeRange) }]
       : []),
-    { label: 'Statement of purpose', done: statementOfPurpose.trim().length > 0 },
     { label: 'Supporting document attached', done: documents.length > 0 },
   ];
   const completedCount = checklist.filter((c) => c.done).length;
@@ -674,40 +649,6 @@ export function ApplyForScholarshipView({
               01. Program selection
             </h2>
 
-            <fieldset>
-              <legend className="block text-sm font-medium text-ink-secondary mb-2">
-                Scholarship category
-              </legend>
-              <div className="grid sm:grid-cols-2 gap-1 p-1 bg-subtle rounded-lg max-w-md">
-                {(['Need', 'Merit'] as const).map((option) => {
-                  const active = category === option;
-                  return (
-                    <label
-                      key={option}
-                      className={`flex items-center justify-center py-2 px-3 rounded-md text-sm font-medium transition-colors whitespace-nowrap ${
-                        active
-                          ? 'bg-surface text-forest shadow-xs'
-                          : 'text-ink-muted hover:text-ink'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="scholarshipCategory"
-                        value={option}
-                        checked={active}
-                        onChange={() => handleCategoryChange(option)}
-                        className="sr-only"
-                      />
-                      {option === 'Need' ? 'Need Based' : 'Merit Based'}
-                    </label>
-                  );
-                })}
-              </div>
-              {errors.category && (
-                <p className="text-xs text-err mt-1.5">{errors.category}</p>
-              )}
-            </fieldset>
-
             <div>
               <label
                 htmlFor="apply-scholarship"
@@ -719,8 +660,15 @@ export function ApplyForScholarshipView({
                 id="apply-scholarship"
                 value={scholarshipTitle}
                 onChange={(e) => {
-                  setScholarshipTitle(e.target.value);
-                  setErrors((prev) => ({ ...prev, scholarshipTitle: undefined }));
+                  const nextTitle = e.target.value;
+                  const nextCategory = getCategoryForTitle(nextTitle);
+                  setScholarshipTitle(nextTitle);
+                  setCategory(nextCategory);
+                  setErrors((prev) => ({
+                    ...prev,
+                    scholarshipTitle: undefined,
+                    incomeRange: nextCategory === 'Merit' ? undefined : prev.incomeRange,
+                  }));
                   markDirty();
                 }}
                 className={`w-full h-10 px-3 rounded-lg border bg-surface text-sm text-ink focus:border-forest transition-colors ${
@@ -733,7 +681,6 @@ export function ApplyForScholarshipView({
                   </option>
                 ))}
               </select>
-              <p className="text-xs text-sage mt-1.5">{ELIGIBILITY_TEXT[category]}</p>
               {errors.scholarshipTitle && (
                 <p className="text-xs text-err mt-1">{errors.scholarshipTitle}</p>
               )}
@@ -939,46 +886,11 @@ export function ApplyForScholarshipView({
             </div>
           </section>
 
-          {/* Section 03: Statement & Documents */}
+          {/* Section 03: Supporting documents */}
           <section className="p-6 space-y-5">
             <h2 className="font-display text-base font-semibold text-ink">
-              03. Statement and supporting documents
+              03. Supporting documents
             </h2>
-
-            <div>
-              <div className="flex items-baseline justify-between gap-2 mb-1.5">
-                <label
-                  htmlFor="apply-statement"
-                  className="block text-sm font-medium text-ink-secondary"
-                >
-                  Statement of purpose
-                </label>
-                <span className="text-xs text-ink-muted tabular-nums">
-                  {wordCount} {wordCount === 1 ? 'word' : 'words'}
-                </span>
-              </div>
-              <textarea
-                ref={statementRef}
-                id="apply-statement"
-                rows={5}
-                value={statementOfPurpose}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  setStatementOfPurpose(value);
-                  markDirty();
-                  if (value.trim()) {
-                    setErrors((prev) => ({ ...prev, statementOfPurpose: undefined }));
-                  }
-                }}
-                placeholder="Explain your academic goals, achievements, and why you are applying for this scholarship..."
-                className={`w-full p-3 rounded-lg border bg-surface text-sm text-ink leading-relaxed placeholder:text-ink-faint focus:border-forest transition-colors resize-y ${
-                  errors.statementOfPurpose ? 'border-err' : 'border-line'
-                }`}
-              />
-              {errors.statementOfPurpose && (
-                <p className="text-xs text-err mt-1">{errors.statementOfPurpose}</p>
-              )}
-            </div>
 
             <div>
               <span className="block text-sm font-medium text-ink-secondary mb-1.5">

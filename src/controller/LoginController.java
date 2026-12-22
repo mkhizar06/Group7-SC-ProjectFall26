@@ -9,7 +9,7 @@ import java.util.Locale;
 public class LoginController {
     private static final int MAX_ATTEMPTS = 3;
     private static final String EMAIL_PATTERN =
-            "^[A-Za-z0-9+_.-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$";
+            "^[A-Za-z0-9+_.-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.qau\\.edu\\.pk$";
 
     private final UserRepository userRepository;
     private int failedAttempts;
@@ -29,7 +29,8 @@ public class LoginController {
             return new LoginResult(null, "Please enter your email and password", false);
         }
         if (!isValidEmail(email)) {
-            return new LoginResult(null, "Please enter a valid email address", false);
+            return new LoginResult(null,
+                    "Use a university email ending in .qau.edu.pk", false);
         }
 
         UserAccountModel account;

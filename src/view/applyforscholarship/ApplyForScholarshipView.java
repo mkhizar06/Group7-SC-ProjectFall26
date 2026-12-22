@@ -8,13 +8,20 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.text.JTextComponent;
 import controller.ApplicationController;
 import model.ScholarshipApplicationModel;
+import model.ScholarshipModel;
+import model.SubmittedDocument;
+import repository.ApplicationDocumentStorage;
+import repository.ScholarshipRepository;
 import java.awt.*;              // Provides layouts, spacing, and positioning tools
 import java.io.File;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -286,45 +293,52 @@ public class ApplyForScholarshipView extends JPanel {
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(6, 10, 6, 10); // Adds space around components
         gbc.fill = GridBagConstraints.HORIZONTAL; // Allows components to expand horizontally
-
-
-        // Program Category
-
-        // ---------- Scholarship category (radio buttons, like Gender in Signup) ----------
-        JLabel categoryLabel = new JLabel("Scholarship Category:");
-        gbc.gridx = 0;
-        gbc.gridy = 0;
-        formPanel.add(categoryLabel, gbc);
-
-        JPanel categoryPanel = new JPanel();
-        JRadioButton needButton = new JRadioButton("Need Based");
-        JRadioButton meritButton = new JRadioButton("Merit Based");
-        // Opaque radio buttons reveal the themed background behind each option.
-        needButton.setOpaque(true);
-        meritButton.setOpaque(true);
-        ButtonGroup categoryGroup = new ButtonGroup(); // Only one can be selected
-        categoryGroup.add(needButton);
-        categoryGroup.add(meritButton);
-        categoryPanel.add(needButton);
-        categoryPanel.add(meritButton);
-        gbc.gridx = 1;
-        formPanel.add(categoryPanel, gbc);
-        JLabel categoryError = createErrorLabel();
-        gbc.gridx = 2;
-        formPanel.add(categoryError, gbc);
-
-        // ---------- Scholarship list (changes with category) ----------
+        // ---------- Scholarship list ----------
         JLabel scholarshipLabel = new JLabel("Scholarship:");
         gbc.gridx = 0;
-        gbc.gridy = 1;
+        gbc.gridy = 0;
         formPanel.add(scholarshipLabel, gbc);
 
         JComboBox<String> scholarshipBox = new JComboBox<String>();
+        Map<String, String> scholarshipCategories = new LinkedHashMap<>();
+        String scholarshipLoadError = null;
+        try {
+            for (ScholarshipModel scholarship : new ScholarshipRepository().findActive()) {
+                if (scholarship.title == null || scholarship.title.trim().isEmpty()) continue;
+                String title = scholarship.title.trim();
+                if (!scholarshipCategories.containsKey(title)) {
+                    scholarshipCategories.put(title, scholarship.category);
+                    scholarshipBox.addItem(title);
+                }
+            }
+        } catch (SQLException exception) {
+            scholarshipLoadError = "Could not load scholarships from the database.";
+        }
+        String requestedTitle = restoreDraft ? savedDraft.scholarshipTitle : scholarshipTitle;
+        String requestedCategory = restoreDraft ? savedDraft.category : scholarshipCategory;
+        if (requestedTitle != null && !requestedTitle.trim().isEmpty()) {
+            String trimmedTitle = requestedTitle.trim();
+            if (!scholarshipCategories.containsKey(trimmedTitle)) {
+                scholarshipCategories.put(trimmedTitle,
+                        requestedCategory == null ? "Need" : requestedCategory);
+                scholarshipBox.addItem(trimmedTitle);
+            }
+            scholarshipBox.setSelectedItem(trimmedTitle);
+        }
+        String initialTitle = (String) scholarshipBox.getSelectedItem();
+        String initialCategory = initialTitle == null ? null : scholarshipCategories.get(initialTitle);
+        String[] selectedCategory = {initialCategory != null ? initialCategory
+                : (requestedCategory == null ? "Need" : requestedCategory)};
         // Match the scholarship selector to the other form inputs.
         Theme.styleInput(scholarshipBox);
         gbc.gridx = 1;
         formPanel.add(scholarshipBox, gbc);
         JLabel scholarshipError = createErrorLabel();
+        if (scholarshipLoadError != null) {
+            scholarshipError.setText(scholarshipLoadError);
+        } else if (scholarshipBox.getItemCount() == 0) {
+            scholarshipError.setText("No active scholarships available.");
+        }
         gbc.gridx = 2;
         formPanel.add(scholarshipError, gbc);
         scholarshipBox.setFont(Theme.NORMAL);
@@ -345,12 +359,12 @@ public class ApplyForScholarshipView extends JPanel {
         JLabel incomeError = createErrorLabel();
         Border incomeBorder = incomeRangeBox.getBorder();
         Runnable validateIncomeSelection = () -> {
-            boolean valid = !needButton.isSelected() || incomeRangeBox.getSelectedIndex() > 0;
+            boolean valid = !"Need".equals(selectedCategory[0]) || incomeRangeBox.getSelectedIndex() > 0;
             incomeError.setText(valid ? " " : "Select an income range.");
             incomeRangeBox.setBorder(valid ? incomeBorder : new LineBorder(VALIDATION_ERROR));
         };
         Runnable updateIncomeVisibility = () -> {
-            boolean visible = needButton.isSelected();
+            boolean visible = "Need".equals(selectedCategory[0]);
             incomeLabel.setVisible(visible);
             incomeRangeBox.setVisible(visible);
             incomeError.setVisible(visible);
@@ -362,71 +376,29 @@ public class ApplyForScholarshipView extends JPanel {
             formPanel.repaint();
         };
 
-        Border categoryBorder = categoryPanel.getBorder();
         Border scholarshipBorder = scholarshipBox.getBorder();
         Runnable validateSelections = () -> {
-            boolean categorySelected = categoryGroup.getSelection() != null;
             boolean scholarshipSelected = scholarshipBox.getSelectedItem() != null;
-            categoryError.setText(categorySelected ? " " : "Select a category.");
-            categoryPanel.setBorder(categorySelected ? categoryBorder : new LineBorder(VALIDATION_ERROR));
             scholarshipError.setText(scholarshipSelected ? " " : "Select a scholarship.");
             scholarshipBox.setBorder(scholarshipSelected ? scholarshipBorder : new LineBorder(VALIDATION_ERROR));
         };
 
-        // Shows the eligibility criteria of the selected scholarship
-        JLabel criteriaLabel = new JLabel(" ");
-        criteriaLabel.setForeground(Theme.SECONDARY);
-        gbc.gridx = 1;
-        gbc.gridy = 2;
-        formPanel.add(criteriaLabel, gbc);
-
-        // Fills the combo box when a category is chosen
-        needButton.addActionListener(e -> {
-            scholarshipBox.removeAllItems();
-            scholarshipBox.addItem("Need Based Financial Aid");
-            scholarshipBox.addItem("Zakat Fund Scholarship");
-            criteriaLabel.setText("Eligibility: monthly family income up to PKR 60,000");
+        Runnable updateScholarshipDetails = () -> {
+            String selectedTitle = (String) scholarshipBox.getSelectedItem();
+            String mappedCategory = selectedTitle == null ? null
+                    : scholarshipCategories.get(selectedTitle);
+            if (mappedCategory != null && !mappedCategory.isEmpty()) {
+                selectedCategory[0] = mappedCategory;
+            }
             updateIncomeVisibility.run();
+        };
+        scholarshipBox.addActionListener(e -> {
+            updateScholarshipDetails.run();
             validateSelections.run();
         });
-        meritButton.addActionListener(e -> {
-            scholarshipBox.removeAllItems();
-            scholarshipBox.addItem("Rector Merit Scholarship (BS)");
-            scholarshipBox.addItem("MS Research Excellence (MS)");
-            criteriaLabel.setText("Eligibility: CGPA of at least 3.5");
-            updateIncomeVisibility.run();
-            validateSelections.run();
-        });
-        scholarshipBox.addActionListener(e -> validateSelections.run());
         incomeRangeBox.addActionListener(e -> validateIncomeSelection.run());
-        needButton.doClick();
-        if (scholarshipTitle != null) {
-            if ("Merit".equalsIgnoreCase(scholarshipCategory)) {
-                meritButton.doClick();
-            }
-            scholarshipBox.removeAllItems();
-            scholarshipBox.addItem(scholarshipTitle);
-            scholarshipBox.setSelectedIndex(0);
-        }
-        if (restoreDraft) {
-            if ("Merit".equalsIgnoreCase(savedDraft.category)) {
-                meritButton.doClick();
-            } else {
-                needButton.doClick();
-            }
-            if (!savedDraft.scholarshipTitle.isEmpty()) {
-                boolean scholarshipExists = false;
-                for (int index = 0; index < scholarshipBox.getItemCount(); index++) {
-                    if (savedDraft.scholarshipTitle.equals(scholarshipBox.getItemAt(index))) {
-                        scholarshipExists = true;
-                        break;
-                    }
-                }
-                if (!scholarshipExists) scholarshipBox.addItem(savedDraft.scholarshipTitle);
-                scholarshipBox.setSelectedItem(savedDraft.scholarshipTitle);
-            }
-            incomeRangeBox.setSelectedItem(savedDraft.incomeRange);
-        }
+        updateScholarshipDetails.run();
+        if (restoreDraft) incomeRangeBox.setSelectedItem(savedDraft.incomeRange);
 
         // ---------- Student information ----------
         List<FieldValidation> fieldValidations = new ArrayList<>();
@@ -496,33 +468,17 @@ public class ApplyForScholarshipView extends JPanel {
         gbc.gridx = 2;
         formPanel.add(incomeError, gbc);
 
-        // Larger text area for the statement (same as Address in Signup)
-        JLabel statementLabel = new JLabel("Statement of Purpose:");
-        gbc.gridx = 0;
-        gbc.gridy = 9;
-        formPanel.add(statementLabel, gbc);
-        JTextArea statementArea = new JTextArea(
-            restoreDraft ? savedDraft.statementOfPurpose : "", 4, 20);
-        statementArea.setLineWrap(true);
-        statementArea.setWrapStyleWord(true);
-        Theme.styleInput(statementArea);
-        JScrollPane statementScroll = new JScrollPane(statementArea);
-        gbc.gridx = 1;
-        formPanel.add(statementScroll, gbc);
-        fieldValidations.add(addFieldValidation(formPanel, gbc, statementArea,
-            "Statement of purpose is required.", value -> !value.isEmpty()));
-
         // ---------- Documents ----------
         JLabel docsLabel = new JLabel("Documents (PDF, DOCX, JPG, PNG):");
         gbc.gridx = 0;
-        gbc.gridy = 10;
+        gbc.gridy = 9;
         formPanel.add(docsLabel, gbc);
 
-        DefaultListModel<String> docsModel = new DefaultListModel<String>();
+        DefaultListModel<SubmittedDocument> docsModel = new DefaultListModel<>();
         if (restoreDraft) {
-            for (String documentName : savedDraft.documentNames) docsModel.addElement(documentName);
+            for (SubmittedDocument document : savedDraft.documents) docsModel.addElement(document);
         }
-        JList<String> docsList = new JList<String>(docsModel);
+        JList<SubmittedDocument> docsList = new JList<>(docsModel);
         // Keep uploaded document names readable against the card surface.
         Theme.styleInput(docsList);
         JScrollPane docsScroll = new JScrollPane(docsList);
@@ -535,30 +491,56 @@ public class ApplyForScholarshipView extends JPanel {
         Border docsBorder = docsScroll.getBorder();
 
         JButton uploadButton = new JButton("Upload Documents...");
+        JButton removeDocButton = new JButton("Remove Selected");
         // Treat upload as a primary form action.
         Theme.styleButton(uploadButton);
+        Theme.styleQuietButton(removeDocButton);
+        removeDocButton.setEnabled(false);
+        JPanel docButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        docButtons.setBackground(Theme.WHITE);
+        docButtons.add(uploadButton);
+        docButtons.add(removeDocButton);
         gbc.gridx = 1;
-        gbc.gridy = 11;
-        formPanel.add(uploadButton, gbc);
+        gbc.gridy = 10;
+        formPanel.add(docButtons, gbc);
+
+        docsList.addListSelectionListener(e ->
+                removeDocButton.setEnabled(docsList.getSelectedIndex() >= 0));
+        removeDocButton.addActionListener(e -> {
+            int idx = docsList.getSelectedIndex();
+            if (idx >= 0) {
+                SubmittedDocument removed = docsModel.remove(idx);
+                ApplicationDocumentStorage.deleteQuietly(removed);
+            }
+        });
 
         // Runs when the Upload button is clicked
         uploadButton.addActionListener(e -> {
             JFileChooser chooser = new JFileChooser(); // Standard file-open dialog
             chooser.setMultiSelectionEnabled(true);
+            chooser.setFileFilter(new FileNameExtensionFilter(
+                    "PDF, DOCX, JPG, and PNG files", "pdf", "docx", "jpg", "jpeg", "png"));
             if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
                 boolean unsupportedFile = false;
+                String storageFailure = null;
                 for (File f : chooser.getSelectedFiles()) {
                     String n = f.getName().toLowerCase();
                     if (n.endsWith(".pdf") || n.endsWith(".docx") || n.endsWith(".jpg")
                             || n.endsWith(".jpeg") || n.endsWith(".png")) {
-                        docsModel.addElement(f.getName());
+                        try {
+                            docsModel.addElement(ApplicationDocumentStorage.store(
+                                    f, regField.getText().trim()));
+                        } catch (IllegalStateException exception) {
+                            storageFailure = exception.getMessage();
+                        }
                     } else {
                         unsupportedFile = true;
                         JOptionPane.showMessageDialog(this, "Unsupported file type: " + f.getName());
                     }
                 }
-                if (unsupportedFile) {
-                    docsError.setText("Use PDF, DOCX, JPG, or PNG files.");
+                if (unsupportedFile || storageFailure != null) {
+                    docsError.setText(storageFailure != null
+                            ? storageFailure : "Use PDF, DOCX, JPG, or PNG files.");
                     docsScroll.setBorder(new LineBorder(VALIDATION_ERROR));
                 } else if (!docsModel.isEmpty()) {
                     docsError.setText(" ");
@@ -573,17 +555,17 @@ public class ApplyForScholarshipView extends JPanel {
         add(formScroll, BorderLayout.CENTER);
 
         Supplier<ScholarshipApplicationModel> createApplication = () -> {
-            List<String> documentNames = new ArrayList<>();
+            List<SubmittedDocument> documents = new ArrayList<>();
             for (int index = 0; index < docsModel.size(); index++) {
-                documentNames.add(docsModel.get(index));
+                documents.add(docsModel.get(index));
             }
             return new ScholarshipApplicationModel(
                     nameField.getText().trim(), regField.getText().trim(), emailField.getText().trim(),
                     phoneField.getText().trim(), cgpaField.getText().trim(),
-                    needButton.isSelected() ? "Need" : "Merit",
+                    selectedCategory[0],
                     (String) scholarshipBox.getSelectedItem(),
-                    needButton.isSelected() ? (String) incomeRangeBox.getSelectedItem() : "",
-                    statementArea.getText().trim(), documentNames);
+                    "Need".equals(selectedCategory[0]) ? (String) incomeRangeBox.getSelectedItem() : "",
+                    "", documents);
         };
         boolean[] hasProgress = {restoreDraft};
         JLabel draftStatus = new JLabel(" ");
@@ -607,9 +589,6 @@ public class ApplyForScholarshipView extends JPanel {
         watchForChanges(emailField, scheduleAutoSave);
         watchForChanges(phoneField, scheduleAutoSave);
         watchForChanges(cgpaField, scheduleAutoSave);
-        watchForChanges(statementArea, scheduleAutoSave);
-        needButton.addActionListener(event -> scheduleAutoSave.run());
-        meritButton.addActionListener(event -> scheduleAutoSave.run());
         scholarshipBox.addActionListener(event -> scheduleAutoSave.run());
         incomeRangeBox.addActionListener(event -> scheduleAutoSave.run());
         docsModel.addListDataListener(new javax.swing.event.ListDataListener() {
@@ -690,17 +669,14 @@ public class ApplyForScholarshipView extends JPanel {
                 if (firstInvalidField == null) firstInvalidField = emailField;
             }
 
-            boolean categorySelected = categoryGroup.getSelection() != null;
             boolean scholarshipSelected = scholarshipBox.getSelectedItem() != null;
             validateSelections.run();
-            if (!categorySelected || !scholarshipSelected) {
+            if (!scholarshipSelected) {
                 valid = false;
-                if (firstInvalidField == null) {
-                    firstInvalidField = categorySelected ? scholarshipBox : needButton;
-                }
+                if (firstInvalidField == null) firstInvalidField = scholarshipBox;
             }
 
-            if (needButton.isSelected() && incomeRangeBox.getSelectedIndex() == 0) {
+            if ("Need".equals(selectedCategory[0]) && incomeRangeBox.getSelectedIndex() == 0) {
                 validateIncomeSelection.run();
                 valid = false;
                 if (firstInvalidField == null) firstInvalidField = incomeRangeBox;
