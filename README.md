@@ -95,22 +95,15 @@ The application strictly separates **View**, **Controller**, **Model**, and **Re
    mysql -h 127.0.0.1 -P 3306 -u root < database/seed_scholarship_ads.sql
    ```
 
-### 3. Environment Variables (Optional)
-By default, the app connects to `jdbc:mysql://localhost:3306/Login` as `root` with an empty password. Override with:
-```bash
-export APP_DB_URL="jdbc:mysql://localhost:3306/Login"
-export APP_DB_USER="root"
-export APP_DB_PASSWORD=""
-export APP_UPLOAD_DIR="uploads/application-documents"
-```
 
-### 4. Compile & Run the Java Desktop App
+
+### 3. Compile & Run the Java Desktop App
 ```bash
 ./run.sh
 ```
 *(Or manually compile `src/` with `lib/mysql-connector-j-26.10.0.jar` on the classpath and run `Main`.)*
 
-### 5. Run Black-Box Tests
+### 4. Run Black-Box Tests
 ```bash
 mkdir -p /tmp/scholarshome-check
 find src test -name '*.java' > /tmp/scholarshome-sources.txt
@@ -122,7 +115,7 @@ java -cp /tmp/scholarshome-check:lib/mysql-connector-j-26.10.0.jar AdminManageme
 java -cp /tmp/scholarshome-check:lib/mysql-connector-j-26.10.0.jar StudentDashboardBlackBoxTest
 ```
 
-### 6. Run the Web UI Prototype (Optional)
+### 5. Run the Web UI Prototype (Optional)
 ```bash
 cd src/Theme/scholarshome
 npm install
