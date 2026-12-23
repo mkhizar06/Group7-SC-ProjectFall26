@@ -69,47 +69,22 @@ public class FeedbackView extends JPanel {
         } else {
             JComboBox<String> statusFilter = new JComboBox<>(new String[]{
                     "All", "Draft", "Submitted", "Under Review", "Shortlisted", "Approved", "Rejected"});
-            JTextField search = new JTextField(22);
-            search.setToolTipText("Search scholarship, tracking ID, status, or feedback");
             Theme.styleInput(statusFilter);
-            Theme.styleInput(search);
             JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 9, 0));
             filters.setBackground(Theme.BACKGROUND);
             filters.add(statusFilter);
-            filters.add(search);
 
             TableRowSorter<DefaultTableModel> sorter = new TableRowSorter<>(tableModel);
             table.setRowSorter(sorter);
             Runnable applyFilters = () -> {
-                List<RowFilter<Object, Object>> filtersToApply = new ArrayList<>();
                 String status = (String) statusFilter.getSelectedItem();
                 if (status != null && !"All".equals(status)) {
-                    filtersToApply.add(RowFilter.regexFilter("^" + Pattern.quote(status) + "$", 3));
+                    sorter.setRowFilter(RowFilter.regexFilter("^" + Pattern.quote(status) + "$", 3));
+                } else {
+                    sorter.setRowFilter(null);
                 }
-                String query = search.getText().trim();
-                if (!query.isEmpty()) {
-                    filtersToApply.add(RowFilter.regexFilter("(?i)" + Pattern.quote(query)));
-                }
-                sorter.setRowFilter(filtersToApply.isEmpty()
-                        ? null : RowFilter.andFilter(filtersToApply));
             };
             statusFilter.addActionListener(event -> applyFilters.run());
-            search.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-                @Override
-                public void insertUpdate(javax.swing.event.DocumentEvent event) {
-                    applyFilters.run();
-                }
-
-                @Override
-                public void removeUpdate(javax.swing.event.DocumentEvent event) {
-                    applyFilters.run();
-                }
-
-                @Override
-                public void changedUpdate(javax.swing.event.DocumentEvent event) {
-                    applyFilters.run();
-                }
-            });
             table.addMouseListener(new java.awt.event.MouseAdapter() {
                 @Override
                 public void mouseClicked(java.awt.event.MouseEvent event) {

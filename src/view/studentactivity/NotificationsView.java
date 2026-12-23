@@ -64,47 +64,22 @@ public class NotificationsView extends JPanel {
             types.add("All");
             for (StudentNotificationModel notification : notifications) types.add(notification.type);
             JComboBox<String> typeFilter = new JComboBox<>(types.toArray(new String[0]));
-            JTextField search = new JTextField(22);
-            search.setToolTipText("Search notification details");
             Theme.styleInput(typeFilter);
-            Theme.styleInput(search);
             JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 9, 0));
             filters.setBackground(Theme.BACKGROUND);
             filters.add(typeFilter);
-            filters.add(search);
 
             TableRowSorter<DefaultTableModel> sorter = new TableRowSorter<>(tableModel);
             table.setRowSorter(sorter);
             Runnable applyFilters = () -> {
-                List<RowFilter<Object, Object>> activeFilters = new ArrayList<>();
                 String type = (String) typeFilter.getSelectedItem();
                 if (type != null && !"All".equals(type)) {
-                    activeFilters.add(RowFilter.regexFilter("^" + Pattern.quote(type) + "$", 1));
+                    sorter.setRowFilter(RowFilter.regexFilter("^" + Pattern.quote(type) + "$", 1));
+                } else {
+                    sorter.setRowFilter(null);
                 }
-                String query = search.getText().trim();
-                if (!query.isEmpty()) {
-                    activeFilters.add(RowFilter.regexFilter("(?i)" + Pattern.quote(query)));
-                }
-                sorter.setRowFilter(activeFilters.isEmpty()
-                        ? null : RowFilter.andFilter(activeFilters));
             };
             typeFilter.addActionListener(event -> applyFilters.run());
-            search.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-                @Override
-                public void insertUpdate(javax.swing.event.DocumentEvent event) {
-                    applyFilters.run();
-                }
-
-                @Override
-                public void removeUpdate(javax.swing.event.DocumentEvent event) {
-                    applyFilters.run();
-                }
-
-                @Override
-                public void changedUpdate(javax.swing.event.DocumentEvent event) {
-                    applyFilters.run();
-                }
-            });
             JScrollPane tableScroll = new JScrollPane(table);
             tableScroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER));
             JPanel content = new JPanel(new BorderLayout(0, 10));

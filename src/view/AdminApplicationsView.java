@@ -28,6 +28,7 @@ import java.awt.Font;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 public final class AdminApplicationsView extends JPanel {
     private static final String[] STATUSES = {
@@ -35,6 +36,7 @@ public final class AdminApplicationsView extends JPanel {
     };
 
     private final AdminManagementController controller;
+    private final Consumer<String> onShortlisted;
     private final JComboBox<String> statusFilter = new JComboBox<>(STATUSES);
     private final DefaultTableModel tableModel = new DefaultTableModel(
             new String[]{"Submitted", "Applicant", "Scholarship", "CGPA", "Status"}, 0) {
@@ -63,7 +65,12 @@ public final class AdminApplicationsView extends JPanel {
     private AdminApplicationModel selected;
 
     public AdminApplicationsView(AdminManagementController controller) {
+        this(controller, null);
+    }
+
+    public AdminApplicationsView(AdminManagementController controller, Consumer<String> onShortlisted) {
         this.controller = controller;
+        this.onShortlisted = onShortlisted;
         Theme.install();
         setLayout(new BorderLayout(0, 15));
         setBackground(Theme.BACKGROUND);
@@ -286,10 +293,15 @@ public final class AdminApplicationsView extends JPanel {
             return;
         }
         try {
-            controller.saveDecision(selected, (String) decision.getSelectedItem(), feedback.getText());
+            String chosenStatus = (String) decision.getSelectedItem();
+            String scholarshipTitle = selected.scholarshipTitle;
+            controller.saveDecision(selected, chosenStatus, feedback.getText());
             message.setForeground(Theme.SUCCESS);
             message.setText("Decision saved and visible to the student.");
             loadApplications();
+            if ("Shortlisted".equals(chosenStatus) && onShortlisted != null) {
+                onShortlisted.accept(scholarshipTitle);
+            }
         } catch (IllegalArgumentException | IllegalStateException exception) {
             message.setForeground(Theme.ERROR);
             message.setText(exception.getMessage());
