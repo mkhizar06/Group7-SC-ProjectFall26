@@ -70,10 +70,6 @@ public class ReviewApplicationsView extends JFrame {
         panel.setBorder(BorderFactory.createTitledBorder("Submitted applications"));
 
         JPanel filters = new JPanel(new GridLayout(0, 1, 4, 4));
-        filters.add(new JLabel("Filter by application ID or student name:"));
-        JTextField searchField = new JTextField();
-        searchField.setEnabled(false);
-        filters.add(searchField);
         filters.add(new JLabel(
             "Application data is not connected yet. Status updates, feedback, and notifications are unavailable."
         ));

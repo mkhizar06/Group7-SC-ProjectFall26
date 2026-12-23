@@ -32,6 +32,7 @@ public class MainFrame extends JFrame implements ScholarshipSystemController.Vie
     private static final String FEEDBACK_CARD = "feedback";
     private static final String ADMIN_APPLICATIONS_CARD = "adminApplications";
     private static final String ADMIN_SCHOLARSHIPS_CARD = "adminScholarships";
+    private static final String ADMIN_MERIT_CARD = "adminMerit";
 
     private final JPanel screenPanel = new JPanel(new CardLayout());
     private final CardLayout screenLayout = (CardLayout) screenPanel.getLayout();
@@ -52,9 +53,11 @@ public class MainFrame extends JFrame implements ScholarshipSystemController.Vie
     private AdminOverviewView adminDashboardPanel;
     private AdminApplicationsView adminApplicationsPanel;
     private AdminScholarshipsView adminScholarshipsPanel;
+    private AdminMeritCalculationView adminMeritPanel;
     private final ScholarshipSystemController controller;
     private final AdminManagementController adminController = new AdminManagementController();
     private UserModel activeUser;
+    private String currentCard = DASHBOARD_CARD;
 
     public MainFrame() {
         Theme.install();
@@ -163,8 +166,15 @@ public class MainFrame extends JFrame implements ScholarshipSystemController.Vie
         JLabel systemLabel = new JLabel("SCHOLARSHIP MANAGEMENT");
         systemLabel.setFont(Theme.SMALL.deriveFont(Font.BOLD, 10f));
         systemLabel.setForeground(Theme.MUTED);
+        JButton refreshButton = new JButton("Refresh");
+        Theme.styleQuietButton(refreshButton);
+        refreshButton.addActionListener(event -> refreshCurrentScreen());
+        JPanel rightHeader = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+        rightHeader.setBackground(Theme.BACKGROUND);
+        rightHeader.add(refreshButton);
+        rightHeader.add(systemLabel);
         header.add(breadcrumbLabel, BorderLayout.WEST);
-        header.add(systemLabel, BorderLayout.EAST);
+        header.add(rightHeader, BorderLayout.EAST);
         return header;
     }
 
@@ -185,6 +195,8 @@ public class MainFrame extends JFrame implements ScholarshipSystemController.Vie
                     this::showAdminApplications);
             addNavigationButton(group, "Scholarships", "adminScholarships",
                     this::showAdminScholarships);
+            addNavigationButton(group, "Merit Calculation", "adminMerit",
+                    () -> showAdminMeritCalculation(null));
         }
         navigationPanel.revalidate();
         navigationPanel.repaint();
@@ -211,6 +223,7 @@ public class MainFrame extends JFrame implements ScholarshipSystemController.Vie
     }
 
     private void showDashboardPage() {
+        currentCard = DASHBOARD_CARD;
         workspaceLayout.show(workspaceContent, DASHBOARD_CARD);
         updateBreadcrumb("Dashboard");
         setActiveNavigation("overview");
@@ -256,6 +269,7 @@ public class MainFrame extends JFrame implements ScholarshipSystemController.Vie
             advertisementsPanel.refresh();
         }
 
+        currentCard = ADS_CARD;
         workspaceLayout.show(workspaceContent, ADS_CARD);
         updateBreadcrumb("Scholarships");
         setActiveNavigation("scholarships");
@@ -282,6 +296,7 @@ public class MainFrame extends JFrame implements ScholarshipSystemController.Vie
         workspaceContent.add(applicationPanel, APPLICATION_CARD);
         workspaceContent.revalidate();
         workspaceContent.repaint();
+        currentCard = APPLICATION_CARD;
         workspaceLayout.show(workspaceContent, APPLICATION_CARD);
         updateBreadcrumb("Scholarship Application");
         setActiveNavigation("scholarships");
@@ -295,6 +310,7 @@ public class MainFrame extends JFrame implements ScholarshipSystemController.Vie
         workspaceContent.add(notificationsPanel, NOTIFICATIONS_CARD);
         workspaceContent.revalidate();
         workspaceContent.repaint();
+        currentCard = NOTIFICATIONS_CARD;
         workspaceLayout.show(workspaceContent, NOTIFICATIONS_CARD);
         updateBreadcrumb("Notifications");
         setActiveNavigation("notifications");
@@ -308,6 +324,7 @@ public class MainFrame extends JFrame implements ScholarshipSystemController.Vie
         workspaceContent.add(feedbackPanel, FEEDBACK_CARD);
         workspaceContent.revalidate();
         workspaceContent.repaint();
+        currentCard = FEEDBACK_CARD;
         workspaceLayout.show(workspaceContent, FEEDBACK_CARD);
         updateBreadcrumb("My Applications");
         setActiveNavigation("feedback");
@@ -317,10 +334,11 @@ public class MainFrame extends JFrame implements ScholarshipSystemController.Vie
     private void showAdminApplications() {
         if (activeUser == null || !"Admin".equals(activeUser.role)) return;
         if (adminApplicationsPanel != null) workspaceContent.remove(adminApplicationsPanel);
-        adminApplicationsPanel = new AdminApplicationsView(adminController);
+        adminApplicationsPanel = new AdminApplicationsView(adminController, this::showAdminMeritCalculation);
         workspaceContent.add(adminApplicationsPanel, ADMIN_APPLICATIONS_CARD);
         workspaceContent.revalidate();
         workspaceContent.repaint();
+        currentCard = ADMIN_APPLICATIONS_CARD;
         workspaceLayout.show(workspaceContent, ADMIN_APPLICATIONS_CARD);
         updateBreadcrumb("Applications Review");
         setActiveNavigation("adminApplications");
@@ -334,10 +352,60 @@ public class MainFrame extends JFrame implements ScholarshipSystemController.Vie
         workspaceContent.add(adminScholarshipsPanel, ADMIN_SCHOLARSHIPS_CARD);
         workspaceContent.revalidate();
         workspaceContent.repaint();
+        currentCard = ADMIN_SCHOLARSHIPS_CARD;
         workspaceLayout.show(workspaceContent, ADMIN_SCHOLARSHIPS_CARD);
         updateBreadcrumb("Manage Scholarships");
         setActiveNavigation("adminScholarships");
         screenLayout.show(screenPanel, WORKSPACE_CARD);
+    }
+
+    private void showAdminMeritCalculation(String initialScholarshipTitle) {
+        if (activeUser == null || !"Admin".equals(activeUser.role)) return;
+        if (adminMeritPanel != null) workspaceContent.remove(adminMeritPanel);
+        adminMeritPanel = new AdminMeritCalculationView(adminController, initialScholarshipTitle);
+        workspaceContent.add(adminMeritPanel, ADMIN_MERIT_CARD);
+        workspaceContent.revalidate();
+        workspaceContent.repaint();
+        currentCard = ADMIN_MERIT_CARD;
+        workspaceLayout.show(workspaceContent, ADMIN_MERIT_CARD);
+        updateBreadcrumb("Merit Calculation");
+        setActiveNavigation("adminMerit");
+        screenLayout.show(screenPanel, WORKSPACE_CARD);
+    }
+
+    private void refreshCurrentScreen() {
+        if (activeUser == null) return;
+        switch (currentCard) {
+            case DASHBOARD_CARD:
+                showDashboard(activeUser);
+                break;
+            case ADS_CARD:
+                controller.browseScholarships();
+                break;
+            case NOTIFICATIONS_CARD:
+                controller.viewNotifications();
+                break;
+            case FEEDBACK_CARD:
+                controller.viewFeedback();
+                break;
+            case ADMIN_APPLICATIONS_CARD:
+                showAdminApplications();
+                break;
+            case ADMIN_SCHOLARSHIPS_CARD:
+                showAdminScholarships();
+                break;
+            case ADMIN_MERIT_CARD:
+                showAdminMeritCalculation(null);
+                break;
+            case APPLICATION_CARD:
+                if (applicationPanel != null) {
+                    applicationPanel.revalidate();
+                    applicationPanel.repaint();
+                }
+                break;
+            default:
+                break;
+        }
     }
 
     @Override
@@ -369,6 +437,10 @@ public class MainFrame extends JFrame implements ScholarshipSystemController.Vie
         if (adminScholarshipsPanel != null) {
             workspaceContent.remove(adminScholarshipsPanel);
             adminScholarshipsPanel = null;
+        }
+        if (adminMeritPanel != null) {
+            workspaceContent.remove(adminMeritPanel);
+            adminMeritPanel = null;
         }
         workspaceContent.revalidate();
         workspaceContent.repaint();
